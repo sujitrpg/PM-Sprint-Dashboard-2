@@ -1,0 +1,330 @@
+Build a production-ready desktop application called "Taabi PM Dashboard".
+
+Objective:
+Create an executive-grade Product Management Dashboard for Taabi that reads Jira exports (CSV/Excel), automatically calculates KPIs, generates visual dashboards, AI-powered insights, and can be packaged as a standalone Windows EXE.
+
+Technology Stack:
+
+* Python
+* Streamlit
+* Pandas
+* Plotly
+* OpenPyXL
+* ReportLab for PDF exports
+* PyInstaller for EXE packaging
+
+The application must run locally on Windows and must not require internet access after installation.
+
+DATA SOURCE
+
+The application should support:
+
+1. CSV uploads from Jira exports
+2. Excel uploads
+3. Drag-and-drop upload area
+4. Automatic refresh when a new file is uploaded
+
+The application must remember previously uploaded files and allow replacement of the latest dataset.
+
+---
+
+APPLICATION DESIGN
+
+Modern SaaS dashboard design.
+
+Theme:
+
+* White background
+* Taabi Blue accents
+* Professional executive appearance
+* Rounded KPI cards
+* Clean typography
+* Responsive layout
+
+---
+
+LANDING PAGE
+
+Executive Summary Dashboard
+
+Display:
+
+1. Total Stories
+2. Completed Stories
+3. Open Stories
+4. Blocked Stories
+5. Sprint Completion %
+6. Sprint OTIF
+7. Defect Leakage
+8. Reopened Story %
+9. Average Resolution Time
+10. Estimation Accuracy
+
+Use KPI cards with:
+
+* Current value
+* Trend indicator
+* Green / Amber / Red status
+* Target achievement status
+
+---
+
+PAGE 2
+
+SPRINT HEALTH
+
+Visualizations:
+
+1. Sprint Burndown Chart
+2. Sprint Velocity Trend
+3. Planned vs Delivered Story Points
+4. Sprint Predictability %
+5. Requirement Stability %
+6. First Time Right %
+
+Include trend comparison with previous sprints.
+
+---
+
+PAGE 3
+
+BACKLOG HEALTH
+
+Display:
+
+1. Total Backlog
+2. Ready For Sprint
+3. Awaiting PRD
+4. Pending Estimation
+5. Blocked Items
+
+Visualizations:
+
+* Priority Distribution (P0/P1/P2/P3)
+* Backlog Aging
+* Work Item Status Distribution
+* Story Type Distribution
+
+Add drill-down tables.
+
+---
+
+PAGE 4
+
+PRODUCT DELIVERY
+
+Visualizations:
+
+1. Features Released
+2. Features Delayed
+3. Production Bugs
+4. Defect Leakage
+5. UAT Acceptance Rate
+6. Release Health Score
+
+Charts:
+
+* Monthly delivery trend
+* Release quality trend
+* Bug creation vs bug closure
+
+---
+
+PAGE 5
+
+ROADMAP TRACKER
+
+Display:
+
+Feature Name
+Owner
+Priority
+Sprint Target
+Status
+Progress %
+
+Visualizations:
+
+* Roadmap timeline
+* Delivery heatmap
+* Feature progress tracker
+* Upcoming milestones
+
+Status colors:
+
+Green = On Track
+Amber = At Risk
+Red = Delayed
+
+---
+
+PAGE 6
+
+TEAM PRODUCTIVITY
+
+Display:
+
+Developer Name
+Stories Delivered
+Story Points
+Defects Created
+Defects Fixed
+Estimation Accuracy
+
+Visualizations:
+
+* Productivity leaderboard
+* Story points delivered
+* Defect resolution performance
+* Contribution analysis
+
+Add filters by sprint.
+
+---
+
+PAGE 7
+
+CUSTOMER REQUESTS
+
+Display:
+
+1. Requests Received
+2. Approved Requests
+3. Rejected Requests
+4. Requests By Customer
+
+Visualizations:
+
+* Request categories
+* Customer demand trends
+* Approval ratio
+
+---
+
+PAGE 8
+
+ESCALATION CENTER
+
+Display:
+
+Issue
+Owner
+Severity
+Days Open
+Status
+
+Visualizations:
+
+* Open escalations
+* Escalation aging
+* Severity distribution
+
+Highlight critical issues automatically.
+
+---
+
+PAGE 9
+
+AI PRODUCT INSIGHTS
+
+Automatically generate executive summaries.
+
+Examples:
+
+"Velocity increased by 12% compared to last sprint."
+
+"Reopened stories exceeded threshold by 4%."
+
+"Defect leakage improved for three consecutive sprints."
+
+Generate:
+
+1. Sprint Summary
+2. Risk Summary
+3. Quality Summary
+4. Delivery Summary
+5. PM Recommendations
+
+Show results in executive-report format.
+
+---
+
+PAGE 10
+
+EXECUTIVE REPORT
+
+Generate one-click PDF report.
+
+Include:
+
+* KPI Scorecard
+* Sprint Health
+* Delivery Health
+* Risks
+* Escalations
+* AI Summary
+
+Export to PDF.
+
+---
+
+FILTERS
+
+Global filters:
+
+* Sprint
+* Release
+* Assignee
+* Priority
+* Status
+* Team
+* Date Range
+
+All pages should update dynamically.
+
+---
+
+AUTOMATION
+
+When user uploads a new Jira export:
+
+1. Automatically refresh all KPIs
+2. Recalculate metrics
+3. Refresh charts
+4. Regenerate AI insights
+5. Update PDF reports
+
+No manual configuration required.
+
+---
+
+EXE REQUIREMENT
+
+Create project structure that supports:
+
+pyinstaller --onefile
+
+Generate:
+
+Taabi_PM_Dashboard.exe
+
+Application should run completely offline on Windows.
+
+---
+
+BONUS FEATURES
+
+Add:
+
+* Dark Mode
+* Download Chart as PNG
+* Export Dashboard to PDF
+* Custom KPI thresholds
+* Health Score calculation
+* Executive Health Index (0–100)
+* Traffic Light Indicators
+* Last Updated timestamp
+
+Code should be modular, production-ready, and documented.
+
+Generate complete working application code.
