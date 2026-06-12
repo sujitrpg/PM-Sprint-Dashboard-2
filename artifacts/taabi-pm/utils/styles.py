@@ -314,6 +314,24 @@ footer { display: none !important; }
     letter-spacing: 0.5px !important;
 }
 
+/* ─── Sidebar white-box text → dark ────────────────── */
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] > div > div *,
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"] *,
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="input"] *,
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] span,
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] div[class*="placeholder"],
+[data-testid="stSidebar"] [data-testid="stSelectbox"] > div > div *,
+[data-testid="stSidebar"] [data-testid="stSelectbox"] span {
+    color: #1A1A2E !important;
+}
+[data-testid="stSidebar"] .stFileUploader [data-testid="stFileUploaderDropzone"] *,
+[data-testid="stSidebar"] .stFileUploader [data-testid="stFileUploaderDropzone"] span,
+[data-testid="stSidebar"] .stFileUploader [data-testid="stFileUploaderDropzone"] small,
+[data-testid="stSidebar"] .stFileUploader button span,
+[data-testid="stSidebar"] .stFileUploader [data-testid="baseButton-secondary"] span {
+    color: #1A1A2E !important;
+}
+
 /* ─── Buttons ───────────────────────────────────────── */
 [data-testid="baseButton-primary"] {
     background: linear-gradient(135deg, #1565C0, #1E88E5) !important;
