@@ -21,11 +21,16 @@ def calculate_kpis(df: pd.DataFrame) -> Dict[str, Any]:
     sprint_completion = round(safe_div(done, total) * 100, 1)
 
     sp_col = "story_points" if "story_points" in df.columns else None
-    sp_done = df.loc[df["is_done"], "story_points"].sum() if sp_col else 0
-    sp_total = df["story_points"].sum() if sp_col else 0
-    sp_planned = df["original_estimate"].sum() if "original_estimate" in df.columns else sp_total
+    sp_done    = int(df.loc[df["is_done"], "story_points"].sum()) if sp_col else 0
+    sp_total   = int(df["story_points"].sum()) if sp_col else 0
+    sp_planned = int(df["original_estimate"].sum()) if "original_estimate" in df.columns else sp_total
+    has_sp     = sp_planned > 0 and sp_total > 0
 
-    otif = round(safe_div(sp_done, sp_planned) * 100, 1) if sp_planned else 0
+    # OTIF: use story-point ratio when available; fall back to story-count ratio
+    if has_sp:
+        otif = round(safe_div(sp_done, sp_planned) * 100, 1)
+    else:
+        otif = sprint_completion   # count-based: done / total
 
     bugs_done = df.loc[df["is_bug"] & df["is_done"]].shape[0] if "is_bug" in df.columns else 0
     stories_done = done - bugs_done
@@ -37,7 +42,8 @@ def calculate_kpis(df: pd.DataFrame) -> Dict[str, Any]:
     res_days = df.loc[df["is_done"], "resolution_days"].dropna() if "resolution_days" in df.columns else pd.Series()
     avg_resolution = round(res_days.mean(), 1) if len(res_days) > 0 else 0
 
-    if "story_points" in df.columns and "original_estimate" in df.columns:
+    # Estimation accuracy: only meaningful when both SP and original estimate exist
+    if has_sp and "original_estimate" in df.columns:
         done_df = df[df["is_done"] & (df["original_estimate"] > 0)]
         if len(done_df) > 0:
             accuracy = round(
@@ -46,35 +52,37 @@ def calculate_kpis(df: pd.DataFrame) -> Dict[str, Any]:
             )
             estimation_accuracy = max(0, min(100, accuracy))
         else:
-            estimation_accuracy = 0
+            estimation_accuracy = None   # not calculable
     else:
-        estimation_accuracy = 0
+        estimation_accuracy = None       # not calculable — no SP data
+
+    ea_for_health = estimation_accuracy if estimation_accuracy is not None else 70  # neutral default
 
     health_score = round(
-        sprint_completion * 0.25 +
-        otif * 0.20 +
-        (100 - defect_leakage) * 0.20 +
-        (100 - reopened_pct) * 0.15 +
-        estimation_accuracy * 0.20, 1
+        sprint_completion * 0.30 +
+        otif * 0.25 +
+        (100 - defect_leakage) * 0.25 +
+        (100 - reopened_pct) * 0.20, 1
     )
     health_score = max(0, min(100, health_score))
 
     return {
-        "total_stories": total,
-        "completed_stories": int(done),
-        "open_stories": int(open_),
-        "blocked_stories": int(blocked),
+        "total_stories":        total,
+        "completed_stories":    int(done),
+        "open_stories":         int(open_),
+        "blocked_stories":      int(blocked),
         "sprint_completion_pct": sprint_completion,
-        "sprint_otif": otif,
-        "defect_leakage": defect_leakage,
-        "reopened_pct": reopened_pct,
-        "avg_resolution_days": avg_resolution,
-        "estimation_accuracy": estimation_accuracy,
-        "sp_done": int(sp_done),
-        "sp_planned": int(sp_planned),
-        "bugs_total": int(bugs),
-        "health_score": health_score,
-        "stories_total": int(stories),
+        "sprint_otif":          otif,
+        "defect_leakage":       defect_leakage,
+        "reopened_pct":         reopened_pct,
+        "avg_resolution_days":  avg_resolution,
+        "estimation_accuracy":  estimation_accuracy,   # None = no SP data
+        "sp_done":              sp_done,
+        "sp_planned":           sp_planned,
+        "bugs_total":           int(bugs),
+        "health_score":         health_score,
+        "stories_total":        int(stories),
+        "has_story_points":     has_sp,
     }
 
 

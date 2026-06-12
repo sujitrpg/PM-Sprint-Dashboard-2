@@ -110,11 +110,21 @@ def main():
     # ── Hero ──────────────────────────────────────────────────────────────
     hs = kpis["health_score"]
     hs_color = "#2E7D32" if hs >= 80 else "#F57F17" if hs >= 60 else "#C62828"
+    filename = st.session_state.get("filename", "")
+    source_label = f"📁 {filename}" if filename else "🔵 Demo data"
+    sp_badge_label = "SP Done" if kpis["has_story_points"] else "Issues Done"
+    sp_badge_val   = kpis["sp_done"] if kpis["has_story_points"] else kpis["completed_stories"]
+
     st.markdown(f"""
     <div class="page-hero">
         <div>
             <div class="page-hero-title">📊 Taabi PM Dashboard</div>
-            <div class="page-hero-sub">Executive Product Intelligence · Real-time KPI monitoring</div>
+            <div class="page-hero-sub">
+                Executive Product Intelligence · Real-time KPI monitoring
+                &nbsp;·&nbsp;
+                <span style="background:rgba(255,255,255,0.18);border-radius:20px;
+                             padding:2px 10px;font-size:12px">{source_label}</span>
+            </div>
         </div>
         <div style="display:flex;gap:12px;position:relative;z-index:1">
             <div class="page-hero-badge">
@@ -122,11 +132,11 @@ def main():
                 <div class="page-hero-badge-val" style="color:{hs_color}">{hs}</div>
             </div>
             <div class="page-hero-badge">
-                <div class="page-hero-badge-label">SP Done</div>
-                <div class="page-hero-badge-val">{kpis['sp_done']}</div>
+                <div class="page-hero-badge-label">{sp_badge_label}</div>
+                <div class="page-hero-badge-val">{sp_badge_val}</div>
             </div>
             <div class="page-hero-badge">
-                <div class="page-hero-badge-label">Total Stories</div>
+                <div class="page-hero-badge-label">Issue Count</div>
                 <div class="page-hero-badge-val">{kpis['total_stories']}</div>
             </div>
         </div>
@@ -137,31 +147,39 @@ def main():
     section_header("🎯", "Sprint & Delivery KPIs")
     c1, c2, c3, c4, c5 = st.columns(5)
 
-    st1, col1 = status_for(kpis["sprint_completion_pct"], "sprint_completion_pct")
-    st2, col2 = status_for(kpis["sprint_otif"], "sprint_otif")
-    st3, col3 = status_for(kpis["defect_leakage"], "defect_leakage")
-    st4, col4 = status_for(kpis["reopened_pct"], "reopened_pct")
-    st5, col5_ = status_for(kpis["avg_resolution_days"], "avg_resolution_days")
+    st1, col1  = status_for(kpis["sprint_completion_pct"], "sprint_completion_pct")
+    st2, col2  = status_for(kpis["sprint_otif"],           "sprint_otif")
+    st3, col3  = status_for(kpis["defect_leakage"],        "defect_leakage")
+    st4, col4  = status_for(kpis["reopened_pct"],          "reopened_pct")
+    st5, col5_ = status_for(kpis["avg_resolution_days"],   "avg_resolution_days")
 
-    with c1: kpi_card("Sprint Completion", kpis["sprint_completion_pct"], "%", "🏁", col1, st1)
-    with c2: kpi_card("Sprint OTIF", kpis["sprint_otif"], "%", "🚀", col2, st2)
-    with c3: kpi_card("Defect Leakage", kpis["defect_leakage"], "%", "🐛", col3, st3)
-    with c4: kpi_card("Reopened Stories", kpis["reopened_pct"], "%", "🔄", col4, st4)
-    with c5: kpi_card("Avg Resolution", kpis["avg_resolution_days"], "days", "⏱️", col5_, st5)
+    with c1: kpi_card("Sprint Completion",  kpis["sprint_completion_pct"], "%",    "🏁", col1,  st1)
+    with c2: kpi_card("Sprint OTIF",        kpis["sprint_otif"],           "%",    "🚀", col2,  st2)
+    with c3: kpi_card("Defect Leakage",     kpis["defect_leakage"],        "%",    "🐛", col3,  st3)
+    with c4: kpi_card("Reopened Stories",   kpis["reopened_pct"],          "%",    "🔄", col4,  st4)
+    with c5: kpi_card("Avg Resolution",     kpis["avg_resolution_days"],   "days", "⏱️", col5_, st5)
 
     st.markdown("<br>", unsafe_allow_html=True)
 
     # ── KPI Row 2 ─────────────────────────────────────────────────────────
     c1, c2, c3, c4, c5 = st.columns(5)
-    st6, col6 = status_for(kpis["estimation_accuracy"], "estimation_accuracy")
 
-    with c1: kpi_card("Total Stories", kpis["total_stories"], "", "📋", "blue")
-    with c2: kpi_card("Completed", kpis["completed_stories"], "", "✅", "green")
-    with c3: kpi_card("Open Stories", kpis["open_stories"], "", "📂",
+    ea = kpis["estimation_accuracy"]
+    if ea is not None:
+        st6, col6 = status_for(ea, "estimation_accuracy")
+        ea_display, ea_unit = ea, "%"
+    else:
+        st6, col6 = "N/A", "blue"
+        ea_display, ea_unit = "N/A", ""
+
+    with c1: kpi_card("Total Issues",   kpis["total_stories"],    "",  "📋", "blue")
+    with c2: kpi_card("Completed",      kpis["completed_stories"], "",  "✅", "green")
+    with c3: kpi_card("Open",           kpis["open_stories"],      "",  "📂",
                       "amber" if kpis["open_stories"] > 20 else "green")
-    with c4: kpi_card("Blocked", kpis["blocked_stories"], "", "🚫",
+    with c4: kpi_card("Blocked",        kpis["blocked_stories"],   "",  "🚫",
                       "red" if kpis["blocked_stories"] > 5 else "amber")
-    with c5: kpi_card("Estimation Accuracy", kpis["estimation_accuracy"], "%", "📐", col6, st6)
+    with c5: kpi_card("Est. Accuracy",  ea_display, ea_unit, "📐", col6,
+                      st6 if ea is not None else "")
 
     divider()
 
