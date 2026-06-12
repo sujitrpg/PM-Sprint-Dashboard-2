@@ -103,14 +103,23 @@ def enrich(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def load_file(file) -> pd.DataFrame:
-    name = file.name.lower()
-    if name.endswith(".csv"):
-        df = pd.read_csv(file)
-    elif name.endswith((".xlsx", ".xls")):
-        df = pd.read_excel(file, engine="openpyxl")
-    else:
-        st.error("Unsupported file format. Please upload CSV or Excel.")
+def load_file(file_bytes: bytes, filename: str) -> pd.DataFrame:
+    name = filename.lower()
+    buf = io.BytesIO(file_bytes)
+    try:
+        if name.endswith(".csv"):
+            try:
+                df = pd.read_csv(buf, encoding="utf-8")
+            except UnicodeDecodeError:
+                buf.seek(0)
+                df = pd.read_csv(buf, encoding="latin-1")
+        elif name.endswith((".xlsx", ".xls")):
+            df = pd.read_excel(buf, engine="openpyxl")
+        else:
+            st.error("Unsupported file format. Please upload CSV or Excel.")
+            return pd.DataFrame()
+    except Exception as e:
+        st.error(f"Failed to parse file: {e}")
         return pd.DataFrame()
     df = normalize_columns(df)
     df = parse_dates(df)

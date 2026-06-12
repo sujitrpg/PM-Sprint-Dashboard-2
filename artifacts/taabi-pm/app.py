@@ -33,11 +33,13 @@ def sidebar(df):
         )
 
         if uploaded is not None:
-            st.session_state["pending_file"] = uploaded
+            # Read bytes immediately — UploadedFile loses position after first read
+            st.session_state["pending_bytes"] = uploaded.read()
             st.session_state["pending_name"] = uploaded.name
 
-        if st.session_state.get("pending_file") is not None:
+        if st.session_state.get("pending_bytes") is not None:
             fname = st.session_state.get("pending_name", "")
+            row_hint = ""
             st.markdown(f"""
             <div style="background:rgba(255,255,255,0.15);border-radius:10px;
                         padding:10px 14px;margin:8px 0;font-size:12px;
@@ -48,15 +50,18 @@ def sidebar(df):
             """, unsafe_allow_html=True)
             if st.button("▶ Run Analysis", use_container_width=True, type="primary"):
                 with st.spinner("Loading data…"):
-                    new_df = load_file(st.session_state["pending_file"])
+                    new_df = load_file(
+                        st.session_state["pending_bytes"],
+                        st.session_state["pending_name"],
+                    )
                 if not new_df.empty:
                     st.session_state["df"] = new_df
                     st.session_state["filename"] = fname
-                    st.session_state["pending_file"] = None
+                    st.session_state["pending_bytes"] = None
                     st.session_state["pending_name"] = None
                     st.rerun()
                 else:
-                    st.error("Could not parse file. Check format and try again.")
+                    st.error("Could not parse file. Check the format and try again.")
 
         elif "filename" in st.session_state:
             st.caption(f"📁 {st.session_state['filename']}")
