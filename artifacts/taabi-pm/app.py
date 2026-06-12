@@ -176,40 +176,102 @@ def main():
     # ── EHI Section ───────────────────────────────────────────────────────
     section_header("🎯", "Executive Health Index")
 
+    prev_score = None
+    if len(sprint_metrics) >= 2:
+        prev = sprint_metrics.iloc[-2]
+        prev_score = round(prev["predictability"] * 0.35 + prev["otif"] * 0.25 +
+                           prev["first_time_right"] * 0.25 + 80 * 0.15, 1)
+
+    # ── Definition cards (self-contained, black text) ──────────────────
+    d1, d2, d3 = st.columns([1.2, 1.4, 1])
+
+    ehi_hex = {"green": "#2E7D32", "amber": "#E65100", "red": "#C62828"}.get(ehi["ehi_color"], "#1565C0")
+    if prev_score is not None:
+        delta = round(ehi["ehi"] - prev_score, 1)
+        trend_html = (
+            f'<span style="color:{"#2E7D32" if delta>=0 else "#C62828"};font-size:13px;font-weight:700">'
+            f'{"↑" if delta>=0 else "↓"} {abs(delta):.1f} vs prev sprint</span>'
+        )
+    else:
+        trend_html = '<span style="color:#90A4AE;font-size:12px">No previous sprint data</span>'
+
+    d1.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:18px 20px;color:#1A1A2E">
+        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.6px;margin-bottom:8px">🎯 EHI Composite Score</div>
+        <div style="font-size:13px;color:#212121;line-height:1.7">
+            A single <b style="color:#1565C0">0–100</b> score combining all four delivery pillars.
+            Weighted formula:
+            <span style="font-weight:600">Delivery 35% + Quality 25% + Execution 25% + Risk 15%</span>.
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#455A64;line-height:1.7">
+            🟢 <b>≥ 80</b> Healthy &nbsp;·&nbsp;
+            🟡 <b>70–79</b> Stable &nbsp;·&nbsp;
+            🟠 <b>60–69</b> At Risk &nbsp;·&nbsp;
+            🔴 <b>&lt; 60</b> Critical
+        </div>
+        <div style="margin-top:10px;border-top:1px solid #E3EAF6;padding-top:8px">
+            <span style="font-size:22px;font-weight:900;color:{ehi_hex}">{ehi['ehi']}</span>
+            <span style="font-size:13px;color:#607D8B;margin-left:6px">/ 100 &nbsp;·&nbsp; {ehi['ehi_status']}</span>
+            <div style="margin-top:4px">{trend_html}</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    d2.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:18px 20px;color:#1A1A2E">
+        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.6px;margin-bottom:8px">📊 Pillar Breakdown</div>
+        <div style="font-size:13px;color:#212121;line-height:1.7">
+            Each pillar is scored <b>0–100</b> from multiple Jira-derived components.
+            The bar chart shows how each pillar contributes to the overall EHI,
+            benchmarked against the <b>Target 80</b> threshold.
+        </div>
+        <div style="margin-top:10px;font-size:12px;line-height:2">
+            <span style="color:#1565C0;font-weight:700">🚀 Delivery {ehi['delivery_score']:.1f}</span>
+            &nbsp;·&nbsp;
+            <span style="color:#2E7D32;font-weight:700">✅ Quality {ehi['quality_score']:.1f}</span>
+            &nbsp;·&nbsp;
+            <span style="color:#E65100;font-weight:700">⚙️ Execution {ehi['execution_score']:.1f}</span>
+            &nbsp;·&nbsp;
+            <span style="color:#C62828;font-weight:700">🛡️ Risk {ehi['risk_score']:.1f}</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    d3.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:18px 20px;color:#1A1A2E">
+        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.6px;margin-bottom:8px">🕸️ Balance Spider</div>
+        <div style="font-size:13px;color:#212121;line-height:1.7">
+            Radial view of all four pillars.
+            A <b>large, symmetric shape</b> means balanced performance across dimensions.
+            A <b>lopsided shape</b> highlights which pillar needs the most attention.
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#455A64">
+            Weakest pillar: <b style="color:#C62828">{min([("Delivery",ehi["delivery_score"]),("Quality",ehi["quality_score"]),("Execution",ehi["execution_score"]),("Risk",ehi["risk_score"])],key=lambda x:x[1])[0]}</b>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # ── Charts (no broken div wrappers) ───────────────────────────────
+    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
     col_gauge, col_pillars, col_radar = st.columns([1.2, 1.4, 1])
 
     with col_gauge:
-        st.markdown('<div class="chart-card" style="text-align:center">', unsafe_allow_html=True)
-        prev_score = None
-        if len(sprint_metrics) >= 2:
-            prev = sprint_metrics.iloc[-2]
-            prev_score = round(prev["predictability"] * 0.35 + prev["otif"] * 0.25 +
-                               prev["first_time_right"] * 0.25 + 80 * 0.15, 1)
         fig = ehi_gauge(ehi["ehi"], ehi["ehi_status"], prev_score)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-        # Trend badge
-        if prev_score is not None:
-            delta = round(ehi["ehi"] - prev_score, 1)
-            arrow = "↑" if delta >= 0 else "↓"
-            dc    = "#2E7D32" if delta >= 0 else "#C62828"
-            st.markdown(f"""
-            <div style="text-align:center;margin-top:-8px">
-                <span style="font-size:18px;font-weight:800;color:{dc}">{arrow} {abs(delta):+.1f}</span>
-                <span style="font-size:12px;color:#90A4AE;margin-left:6px">vs prev sprint</span>
-            </div>""", unsafe_allow_html=True)
-        st.markdown('</div>', unsafe_allow_html=True)
 
     with col_pillars:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
         fig2 = ehi_pillar_bars(ehi)
         st.plotly_chart(fig2, use_container_width=True, config={"displayModeBar": False})
-        st.markdown('</div>', unsafe_allow_html=True)
 
     with col_radar:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
         fig3 = ehi_radar(ehi)
         st.plotly_chart(fig3, use_container_width=True, config={"displayModeBar": False})
-        st.markdown('</div>', unsafe_allow_html=True)
 
     # ── Pillar summary strip ──────────────────────────────────────────────
     st.markdown("<br>", unsafe_allow_html=True)
