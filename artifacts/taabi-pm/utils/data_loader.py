@@ -61,7 +61,7 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
 def parse_dates(df: pd.DataFrame) -> pd.DataFrame:
     for col in ["created", "updated", "resolved"]:
         if col in df.columns:
-            df[col] = pd.to_datetime(df[col], errors="coerce", infer_datetime_format=True)
+            df[col] = pd.to_datetime(df[col], errors="coerce")
     return df
 
 
