@@ -182,83 +182,22 @@ def main():
         prev_score = round(prev["predictability"] * 0.35 + prev["otif"] * 0.25 +
                            prev["first_time_right"] * 0.25 + 80 * 0.15, 1)
 
-    # ── Definition cards (self-contained, black text) ──────────────────
-    d1, d2, d3 = st.columns([1.2, 1.4, 1])
-
     ehi_hex = {"green": "#2E7D32", "amber": "#E65100", "red": "#C62828"}.get(ehi["ehi_color"], "#1565C0")
     if prev_score is not None:
         delta = round(ehi["ehi"] - prev_score, 1)
-        trend_html = (
-            f'<span style="color:{"#2E7D32" if delta>=0 else "#C62828"};font-size:13px;font-weight:700">'
-            f'{"↑" if delta>=0 else "↓"} {abs(delta):.1f} vs prev sprint</span>'
-        )
+        delta_color = "#2E7D32" if delta >= 0 else "#C62828"
+        delta_arrow = "↑" if delta >= 0 else "↓"
+        trend_html = f'<span style="color:{delta_color};font-weight:700">{delta_arrow} {abs(delta):.1f} vs prev sprint</span>'
     else:
-        trend_html = '<span style="color:#90A4AE;font-size:12px">No previous sprint data</span>'
+        trend_html = '<span style="color:#90A4AE">No prior sprint</span>'
 
-    d1.markdown(f"""
-    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
-                padding:18px 20px;color:#1A1A2E">
-        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
-                    letter-spacing:0.6px;margin-bottom:8px">🎯 EHI Composite Score</div>
-        <div style="font-size:13px;color:#212121;line-height:1.7">
-            A single <b style="color:#1565C0">0–100</b> score combining all four delivery pillars.
-            Weighted formula:
-            <span style="font-weight:600">Delivery 35% + Quality 25% + Execution 25% + Risk 15%</span>.
-        </div>
-        <div style="margin-top:10px;font-size:12px;color:#455A64;line-height:1.7">
-            🟢 <b>≥ 80</b> Healthy &nbsp;·&nbsp;
-            🟡 <b>70–79</b> Stable &nbsp;·&nbsp;
-            🟠 <b>60–69</b> At Risk &nbsp;·&nbsp;
-            🔴 <b>&lt; 60</b> Critical
-        </div>
-        <div style="margin-top:10px;border-top:1px solid #E3EAF6;padding-top:8px">
-            <span style="font-size:22px;font-weight:900;color:{ehi_hex}">{ehi['ehi']}</span>
-            <span style="font-size:13px;color:#607D8B;margin-left:6px">/ 100 &nbsp;·&nbsp; {ehi['ehi_status']}</span>
-            <div style="margin-top:4px">{trend_html}</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    weakest = min(
+        [("Delivery", ehi["delivery_score"]), ("Quality", ehi["quality_score"]),
+         ("Execution", ehi["execution_score"]), ("Risk", ehi["risk_score"])],
+        key=lambda x: x[1]
+    )[0]
 
-    d2.markdown(f"""
-    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
-                padding:18px 20px;color:#1A1A2E">
-        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
-                    letter-spacing:0.6px;margin-bottom:8px">📊 Pillar Breakdown</div>
-        <div style="font-size:13px;color:#212121;line-height:1.7">
-            Each pillar is scored <b>0–100</b> from multiple Jira-derived components.
-            The bar chart shows how each pillar contributes to the overall EHI,
-            benchmarked against the <b>Target 80</b> threshold.
-        </div>
-        <div style="margin-top:10px;font-size:12px;line-height:2">
-            <span style="color:#1565C0;font-weight:700">🚀 Delivery {ehi['delivery_score']:.1f}</span>
-            &nbsp;·&nbsp;
-            <span style="color:#2E7D32;font-weight:700">✅ Quality {ehi['quality_score']:.1f}</span>
-            &nbsp;·&nbsp;
-            <span style="color:#E65100;font-weight:700">⚙️ Execution {ehi['execution_score']:.1f}</span>
-            &nbsp;·&nbsp;
-            <span style="color:#C62828;font-weight:700">🛡️ Risk {ehi['risk_score']:.1f}</span>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    d3.markdown(f"""
-    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
-                padding:18px 20px;color:#1A1A2E">
-        <div style="font-size:11px;font-weight:700;color:#1565C0;text-transform:uppercase;
-                    letter-spacing:0.6px;margin-bottom:8px">🕸️ Balance Spider</div>
-        <div style="font-size:13px;color:#212121;line-height:1.7">
-            Radial view of all four pillars.
-            A <b>large, symmetric shape</b> means balanced performance across dimensions.
-            A <b>lopsided shape</b> highlights which pillar needs the most attention.
-        </div>
-        <div style="margin-top:10px;font-size:12px;color:#455A64">
-            Weakest pillar: <b style="color:#C62828">{min([("Delivery",ehi["delivery_score"]),("Quality",ehi["quality_score"]),("Execution",ehi["execution_score"]),("Risk",ehi["risk_score"])],key=lambda x:x[1])[0]}</b>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # ── Charts (no broken div wrappers) ───────────────────────────────
-    st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+    # ── Charts first ───────────────────────────────────────────────────
     col_gauge, col_pillars, col_radar = st.columns([1.2, 1.4, 1])
 
     with col_gauge:
@@ -272,6 +211,63 @@ def main():
     with col_radar:
         fig3 = ehi_radar(ehi)
         st.plotly_chart(fig3, use_container_width=True, config={"displayModeBar": False})
+
+    # ── Description cards below charts ─────────────────────────────────
+    d1, d2, d3 = st.columns([1.2, 1.4, 1])
+
+    d1.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:20px 22px;color:#1A1A2E">
+        <div style="font-size:10px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.8px;margin-bottom:12px">🎯 EHI Composite Score</div>
+        <div style="font-size:28px;font-weight:900;color:{ehi_hex};line-height:1;margin-bottom:4px">
+            {ehi['ehi']}
+            <span style="font-size:14px;font-weight:500;color:#90A4AE"> / 100</span>
+        </div>
+        <div style="font-size:12px;font-weight:600;color:{ehi_hex};margin-bottom:14px">
+            {ehi['ehi_status']} &nbsp;·&nbsp; {trend_html}
+        </div>
+        <div style="border-top:1px solid #E3EAF6;padding-top:12px;display:flex;flex-wrap:wrap;gap:6px">
+            <span style="font-size:11px;background:#E8F5E9;color:#2E7D32;padding:3px 9px;border-radius:20px;font-weight:600">🟢 ≥80 Healthy</span>
+            <span style="font-size:11px;background:#FFFDE7;color:#F57F17;padding:3px 9px;border-radius:20px;font-weight:600">🟡 70–79 Stable</span>
+            <span style="font-size:11px;background:#FFF3E0;color:#E65100;padding:3px 9px;border-radius:20px;font-weight:600">🟠 60–69 At Risk</span>
+            <span style="font-size:11px;background:#FFEBEE;color:#C62828;padding:3px 9px;border-radius:20px;font-weight:600">🔴 &lt;60 Critical</span>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    d2.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:20px 22px;color:#1A1A2E">
+        <div style="font-size:10px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.8px;margin-bottom:12px">📊 Pillar Breakdown</div>
+        <div style="font-size:12px;color:#455A64;line-height:1.6;margin-bottom:14px">
+            Four weighted pillars scored <b style="color:#1A1A2E">0–100</b>. Target threshold: <b style="color:#1565C0">80</b>.
+        </div>
+        <div style="border-top:1px solid #E3EAF6;padding-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="font-size:12px"><span style="color:#1565C0;font-weight:700">🚀 Delivery</span><br><span style="font-size:20px;font-weight:800;color:#1A1A2E">{ehi['delivery_score']:.0f}</span><span style="font-size:10px;color:#90A4AE"> /100 · 35%</span></div>
+            <div style="font-size:12px"><span style="color:#2E7D32;font-weight:700">✅ Quality</span><br><span style="font-size:20px;font-weight:800;color:#1A1A2E">{ehi['quality_score']:.0f}</span><span style="font-size:10px;color:#90A4AE"> /100 · 25%</span></div>
+            <div style="font-size:12px"><span style="color:#E65100;font-weight:700">⚙️ Execution</span><br><span style="font-size:20px;font-weight:800;color:#1A1A2E">{ehi['execution_score']:.0f}</span><span style="font-size:10px;color:#90A4AE"> /100 · 25%</span></div>
+            <div style="font-size:12px"><span style="color:#C62828;font-weight:700">🛡️ Risk</span><br><span style="font-size:20px;font-weight:800;color:#1A1A2E">{ehi['risk_score']:.0f}</span><span style="font-size:10px;color:#90A4AE"> /100 · 15%</span></div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    d3.markdown(f"""
+    <div style="background:#F8FAFF;border:1.5px solid #E3EAF6;border-radius:14px;
+                padding:20px 22px;color:#1A1A2E">
+        <div style="font-size:10px;font-weight:700;color:#1565C0;text-transform:uppercase;
+                    letter-spacing:0.8px;margin-bottom:12px">🕸️ Balance Spider</div>
+        <div style="font-size:12px;color:#455A64;line-height:1.6;margin-bottom:14px">
+            Radial view of all four pillars. A symmetric shape means balanced delivery performance.
+        </div>
+        <div style="border-top:1px solid #E3EAF6;padding-top:12px">
+            <div style="font-size:11px;color:#607D8B;margin-bottom:6px">Weakest pillar</div>
+            <div style="font-size:18px;font-weight:800;color:#C62828">{weakest}</div>
+            <div style="font-size:11px;color:#90A4AE;margin-top:4px">needs the most attention</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     # ── Pillar summary strip ──────────────────────────────────────────────
     st.markdown("<br>", unsafe_allow_html=True)
