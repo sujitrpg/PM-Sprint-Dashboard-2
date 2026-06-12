@@ -1,0 +1,440 @@
+Boss, I analyzed your Jira export. The biggest issue is that the file contains only:
+
+* Story records (48 stories)
+* Status
+* Priority
+* Assignee
+* Created Date
+* Updated Date
+* Due Date (only for a few records)
+
+It **does not contain**:
+
+* Story Points
+* Sprint Name
+* Sprint Start/End
+* Original Estimate
+* Time Spent
+* Reopened flag/history
+* Production defects
+* UAT results
+* Release information
+
+Because of that, many of the KPIs shown on the dashboard are currently either wrong or being displayed as 0.
+
+---
+
+# Remove These KPIs
+
+These CANNOT be reliably calculated from your current Jira export.
+
+❌ Sprint OTIF
+
+Need:
+
+* Sprint commitment
+* Sprint completion date
+* Sprint target date
+
+---
+
+❌ Defect Leakage
+
+Need:
+
+* Production defects
+* Release defects
+
+---
+
+❌ Reopened Stories
+
+Need:
+
+* Status transition history
+
+---
+
+❌ Estimation Accuracy
+
+Need:
+
+* Original Estimate
+* Actual Effort
+
+---
+
+❌ Sprint Predictability
+
+Need:
+
+* Committed Story Points
+* Delivered Story Points
+
+---
+
+❌ First Time Right
+
+Need:
+
+* Rework data
+* Reopen data
+
+---
+
+❌ UAT Acceptance Rate
+
+Need:
+
+* UAT pass/fail records
+
+---
+
+# Keep These KPIs
+
+These are fully calculable.
+
+---
+
+## Sprint Completion %
+
+Formula
+
+```text
+Completed Stories / Total Stories
+```
+
+For your data:
+
+```text
+30 / 48 = 62.5%
+```
+
+Current dashboard value is correct.
+
+Status:
+
+🔴 Off Track
+
+Threshold:
+
+```text
+Green  >= 85%
+Amber  70-84%
+Red    < 70%
+```
+
+---
+
+## Total Stories
+
+Formula
+
+```text
+Count of all stories
+```
+
+Value:
+
+```text
+48
+```
+
+---
+
+## Completed Stories
+
+Status = DONE
+
+Value:
+
+```text
+30
+```
+
+---
+
+## Open Stories
+
+Formula
+
+```text
+Total - Completed
+```
+
+Value:
+
+```text
+18
+```
+
+---
+
+## In Progress Stories
+
+Statuses:
+
+```text
+DEV IN PROGRESS
+DEV DONE
+READY TO PROD
+```
+
+Value:
+
+```text
+18
+```
+
+This is actually a better KPI than Open Stories.
+
+---
+
+# Add Better PM KPIs
+
+These are McKinsey-style executive KPIs that CAN be derived from your data.
+
+---
+
+## Delivery Health Score
+
+Formula
+
+```text
+Completed / Total
+```
+
+Scoring:
+
+```text
+0-50   Critical
+51-70  At Risk
+71-85  Stable
+86-100 Healthy
+```
+
+Current:
+
+```text
+62.5
+```
+
+Status:
+
+🟠 At Risk
+
+---
+
+## Work-In-Progress Ratio
+
+Formula
+
+```text
+In Progress / Total
+```
+
+Current:
+
+```text
+18 / 48
+=
+37.5%
+```
+
+Interpretation:
+
+Too much work in execution.
+
+Target:
+
+```text
+<25%
+```
+
+---
+
+## Priority Risk Index
+
+Formula
+
+```text
+Highest + High stories still unfinished
+```
+
+Current:
+
+Need to count unfinished P0/P1 items.
+
+This is leadership-friendly.
+
+Example:
+
+```text
+3 Critical Items Outstanding
+```
+
+---
+
+## Team Load Distribution
+
+Formula
+
+Stories by Assignee
+
+Visual:
+
+```text
+Developer
+Stories
+Completed
+Open
+```
+
+Shows workload imbalance.
+
+---
+
+## Aging Work Items
+
+Formula
+
+```text
+Today - Created Date
+```
+
+Buckets:
+
+```text
+0-7 Days
+8-15 Days
+16-30 Days
+30+ Days
+```
+
+This is one of the most important PM metrics.
+
+---
+
+## Throughput
+
+Formula
+
+```text
+Stories Completed
+```
+
+Current:
+
+```text
+30
+```
+
+---
+
+## Due Date Risk
+
+Formula
+
+```text
+Due Date approaching
+AND
+Status != DONE
+```
+
+Current file contains Due Dates.
+
+This is very useful.
+
+---
+
+# Executive Dashboard (McKinsey Style)
+
+I would redesign the homepage completely.
+
+---
+
+## Row 1 – Executive Metrics
+
+| KPI                    | Value |
+| ---------------------- | ----- |
+| Delivery Health        | 62.5% |
+| Stories Delivered      | 30    |
+| Stories Remaining      | 18    |
+| Critical Open Items    | X     |
+| Aging Stories >30 Days | X     |
+| Due Date Risks         | X     |
+
+---
+
+## Row 2 – Executive Insight
+
+Generate automatically:
+
+> Sprint execution is progressing but remains below target completion levels. 62.5% of planned stories have been delivered, leaving 18 stories unresolved. The primary risk lies in the elevated work-in-progress inventory, which accounts for 37.5% of the backlog. Focus should be placed on accelerating closure of high-priority items and reducing execution bottlenecks before adding new scope.
+
+---
+
+## Row 3 – Delivery Health
+
+Charts:
+
+* Completion Rate
+* Open vs Closed
+* Priority Distribution
+* Aging Analysis
+
+---
+
+## Row 4 – Team Performance
+
+* Stories by Assignee
+* Completion by Assignee
+* Open Work by Assignee
+
+No employee ranking.
+
+Only workload visibility.
+
+---
+
+## Row 5 – Risk Radar
+
+Show:
+
+🔴 Overdue Stories
+
+🟠 High Priority Open Stories
+
+🟠 Stories Older Than 30 Days
+
+🟢 Recently Completed Stories
+
+---
+
+# Final Recommendation
+
+For this Jira export, your dashboard should only show:
+
+### Executive Overview
+
+* Delivery Health Score
+* Sprint Completion %
+* Stories Delivered
+* Stories Remaining
+* Due Date Risk
+* Aging Risk
+
+### Delivery Analytics
+
+* Status Distribution
+* Priority Distribution
+* Aging Analysis
+* Assignee Workload
+
+### Risk Analytics
+
+* Overdue Stories
+* High-Priority Open Stories
+* Long-Pending Stories
+
+Remove OTIF, Defect Leakage, Reopened Stories, Estimation Accuracy, UAT Acceptance, and Predictability until you export additional Jira fields. Those KPIs cannot be calculated accurately from the current sheet and will mislead leadership.

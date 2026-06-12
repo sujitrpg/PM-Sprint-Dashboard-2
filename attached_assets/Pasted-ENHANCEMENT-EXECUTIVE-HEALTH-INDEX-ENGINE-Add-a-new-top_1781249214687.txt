@@ -1,0 +1,422 @@
+ENHANCEMENT: EXECUTIVE HEALTH INDEX ENGINE
+
+Add a new top-level KPI called:
+
+EXECUTIVE HEALTH INDEX (EHI)
+
+Purpose:
+
+Provide a single executive score (0-100) representing the overall health of product delivery, quality, execution efficiency, and risk management.
+
+This KPI must appear as the primary metric on the Executive Dashboard.
+
+---
+
+EXECUTIVE HEALTH INDEX STRUCTURE
+
+The score consists of four pillars:
+
+1. Delivery
+2. Quality
+3. Execution
+4. Risk
+
+Final Formula:
+
+Executive Health Index =
+(Delivery Score × 35%)
++
+(Quality Score × 25%)
++
+(Execution Score × 25%)
++
+(Risk Score × 15%)
+
+Output:
+
+0-100
+
+---
+
+DELIVERY SCORE (35%)
+
+Measures delivery reliability.
+
+Components:
+
+1. Sprint Completion %
+   Weight = 40%
+
+Formula:
+
+Completed Stories
+/
+Total Sprint Stories
+× 100
+
+---
+
+2. Sprint OTIF
+   Weight = 30%
+
+Formula:
+
+Stories Delivered On Time
+/
+Committed Stories
+× 100
+
+Logic:
+
+Resolution Date ≤ Due Date
+
+---
+
+3. Sprint Predictability
+   Weight = 30%
+
+Formula:
+
+Delivered Story Points
+/
+Committed Story Points
+× 100
+
+---
+
+Delivery Score Formula:
+
+(
+Sprint Completion × 0.40
++
+OTIF × 0.30
++
+Predictability × 0.30
+)
+
+---
+
+QUALITY SCORE (25%)
+
+Measures delivery quality.
+
+Components:
+
+1. First Time Right
+   Weight = 40%
+
+Formula:
+
+Stories Never Reopened
+/
+Completed Stories
+× 100
+
+---
+
+2. UAT Acceptance Rate
+   Weight = 30%
+
+Formula:
+
+Stories Passed UAT First Attempt
+/
+Stories Entering UAT
+× 100
+
+---
+
+3. Defect Leakage Score
+   Weight = 30%
+
+Input KPI:
+
+Production Defect Leakage %
+
+Convert to positive score:
+
+Defect Leakage Score =
+100 - (Defect Leakage % × 10)
+
+Example:
+
+Leakage = 2%
+
+Score = 80
+
+Cap score between:
+
+0 and 100
+
+---
+
+Quality Score Formula:
+
+(
+FTR × 0.40
++
+UAT Acceptance × 0.30
++
+Defect Leakage Score × 0.30
+)
+
+---
+
+EXECUTION SCORE (25%)
+
+Measures team execution efficiency.
+
+Components:
+
+1. Estimation Accuracy
+   Weight = 40%
+
+Formula:
+
+1 -
+ABS(
+Original Estimate -
+Actual Time Spent
+)
+/
+Original Estimate
+
+Convert to percentage.
+
+---
+
+2. Resolution Time Score
+   Weight = 30%
+
+Convert average resolution time into score:
+
+≤ 5 days = 100
+
+6-10 days = 80
+
+11-15 days = 60
+
+16-20 days = 40
+
+> 20 days = 20
+
+---
+
+3. WIP Score
+   Weight = 30%
+
+Formula:
+
+Work In Progress Stories
+/
+Total Stories
+
+Scoring:
+
+≤25% = 100
+
+26-40% = 80
+
+41-55% = 60
+
+56-70% = 40
+
+> 70% = 20
+
+---
+
+Execution Score Formula:
+
+(
+Estimation Accuracy × 0.40
++
+Resolution Time Score × 0.30
++
+WIP Score × 0.30
+)
+
+---
+
+RISK SCORE (15%)
+
+Measures delivery threats.
+
+Components:
+
+1. Blocked Stories Score
+   Weight = 35%
+
+Score:
+
+0 Blocked = 100
+
+1-3 = 80
+
+4-6 = 60
+
+7-10 = 40
+
+> 10 = 20
+
+---
+
+2. Overdue Stories Score
+   Weight = 35%
+
+Score:
+
+0 Overdue = 100
+
+1-3 = 80
+
+4-6 = 60
+
+7-10 = 40
+
+> 10 = 20
+
+---
+
+3. Aging Stories Score
+   Weight = 30%
+
+Use stories older than 30 days.
+
+Score:
+
+0-5 = 100
+
+6-10 = 80
+
+11-20 = 60
+
+21-30 = 40
+
+> 30 = 20
+
+---
+
+Risk Score Formula:
+
+(
+Blocked Score × 0.35
++
+Overdue Score × 0.35
++
+Aging Score × 0.30
+)
+
+---
+
+EXECUTIVE HEALTH INDEX CALCULATION
+
+Formula:
+
+(
+Delivery Score × 0.35
++
+Quality Score × 0.25
++
+Execution Score × 0.25
++
+Risk Score × 0.15
+)
+
+Round to nearest whole number.
+
+Output Example:
+
+85 / 100
+
+---
+
+EXECUTIVE STATUS
+
+90-100 = Exceptional
+
+80-89 = Healthy
+
+70-79 = Stable
+
+60-69 = At Risk
+
+0-59 = Critical
+
+---
+
+TREND ANALYSIS
+
+Compare current sprint versus previous sprint.
+
+Show:
+
+Current Score
+
+Previous Score
+
+Delta
+
+Example:
+
+85 / 100
+
+↑ +7
+
+Healthy
+
+---
+
+EXECUTIVE DASHBOARD UI
+
+Top section should display:
+
+Executive Health Index
+
+Large circular gauge
+
+Color coding:
+
+Green = Healthy
+
+Amber = Stable / At Risk
+
+Red = Critical
+
+Display:
+
+Current Score
+Status
+Trend
+
+---
+
+AI EXECUTIVE INSIGHTS
+
+Generate commentary based on pillar scores.
+
+Examples:
+
+"Delivery performance is healthy with strong predictability and OTIF."
+
+"Quality remains the strongest pillar due to high UAT acceptance and low defect leakage."
+
+"Execution efficiency is constrained by estimation variance and high work-in-progress."
+
+"Risk remains elevated due to aging backlog items."
+
+Provide:
+
+1. Overall Health Summary
+2. Delivery Assessment
+3. Quality Assessment
+4. Execution Assessment
+5. Risk Assessment
+6. Recommended Actions
+
+---
+
+IMPORTANT
+
+The dashboard must automatically calculate all KPI values from the uploaded Jira export wherever possible.
+
+For metrics not available in Jira (such as UAT Acceptance, First Time Right, Defect Leakage), provide a PM Input section where values can be entered manually and automatically incorporated into the Executive Health Index.

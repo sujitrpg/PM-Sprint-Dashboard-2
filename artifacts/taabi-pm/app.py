@@ -4,8 +4,10 @@ import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 
 from utils.data_loader import load_file, get_data, apply_global_filters
-from utils.kpi_calculator import calculate_kpis, KPI_THRESHOLDS, get_status_color, get_sprint_metrics
-from utils.charts import health_gauge, velocity_trend, delivery_trend
+from utils.kpi_calculator import (calculate_kpis, calculate_ehi,
+                                   KPI_THRESHOLDS, get_status_color, get_sprint_metrics)
+from utils.charts import (ehi_gauge, ehi_pillar_bars, ehi_radar,
+                           ehi_trend, component_scorecard, velocity_trend)
 from utils.styles import apply_styles, hero, section_header, kpi_card, divider
 
 st.set_page_config(
@@ -14,9 +16,10 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
 apply_styles()
 
+
+# ── Sidebar ───────────────────────────────────────────────────────────────
 
 def sidebar(df):
     with st.sidebar:
@@ -24,30 +27,26 @@ def sidebar(df):
         st.markdown("### 📊 Taabi PM")
         st.markdown("---")
 
+        # ── File upload ──────────────────────────────────────────────────
         uploaded = st.file_uploader(
             "Upload Jira Export",
             type=["csv", "xlsx", "xls"],
             label_visibility="collapsed",
-            help="CSV or Excel from Jira",
             key="file_uploader",
         )
-
         if uploaded is not None:
-            # Read bytes immediately — UploadedFile loses position after first read
             st.session_state["pending_bytes"] = uploaded.read()
-            st.session_state["pending_name"] = uploaded.name
+            st.session_state["pending_name"]  = uploaded.name
 
         if st.session_state.get("pending_bytes") is not None:
-            fname = st.session_state.get("pending_name", "")
-            row_hint = ""
+            fname = st.session_state.get("pending_name", "file")
             st.markdown(f"""
             <div style="background:rgba(255,255,255,0.15);border-radius:10px;
                         padding:10px 14px;margin:8px 0;font-size:12px;
                         border:1px solid rgba(255,255,255,0.3)">
                 📄 <b style="color:white">{fname}</b><br>
                 <span style="opacity:0.7;font-size:11px">Ready to analyse</span>
-            </div>
-            """, unsafe_allow_html=True)
+            </div>""", unsafe_allow_html=True)
             if st.button("▶ Run Analysis", use_container_width=True, type="primary"):
                 with st.spinner("Loading data…"):
                     new_df = load_file(
@@ -55,14 +54,13 @@ def sidebar(df):
                         st.session_state["pending_name"],
                     )
                 if not new_df.empty:
-                    st.session_state["df"] = new_df
-                    st.session_state["filename"] = fname
+                    st.session_state["df"]            = new_df
+                    st.session_state["filename"]      = fname
                     st.session_state["pending_bytes"] = None
-                    st.session_state["pending_name"] = None
+                    st.session_state["pending_name"]  = None
                     st.rerun()
                 else:
-                    st.error("Could not parse file. Check the format and try again.")
-
+                    st.error("Could not parse file. Check format and try again.")
         elif "filename" in st.session_state:
             st.caption(f"📁 {st.session_state['filename']}")
         else:
@@ -71,49 +69,80 @@ def sidebar(df):
                         border-radius:10px;padding:14px;text-align:center;margin-bottom:8px">
                 <div style="font-size:20px;margin-bottom:4px">⬆️</div>
                 <div style="font-size:12px;opacity:0.8;line-height:1.4">Upload Jira CSV/Excel<br>or use demo data below</div>
-            </div>
-            """, unsafe_allow_html=True)
+            </div>""", unsafe_allow_html=True)
             st.caption("🔵 Demo data active")
 
+        # ── Filters ──────────────────────────────────────────────────────
         st.markdown("---")
         st.markdown("**Filters**")
-
         filters = {}
-        for col, label in [("sprint","Sprint"), ("release","Release"), ("assignee","Assignee"),
-                            ("priority","Priority"), ("status","Status")]:
+        for col, label in [("sprint","Sprint"), ("release","Release"),
+                            ("assignee","Assignee"), ("priority","Priority"),
+                            ("status","Status")]:
             if col in df.columns:
                 opts = sorted(df[col].dropna().unique().tolist())
-                sel = st.multiselect(label, opts, default=[], key=f"f_{col}", label_visibility="visible")
+                sel  = st.multiselect(label, opts, default=[], key=f"f_{col}")
                 filters[col] = sel
-
         st.session_state["global_filters"] = filters
 
+        # ── PM Manual Inputs ─────────────────────────────────────────────
         st.markdown("---")
+        with st.expander("⚙️ PM Manual Inputs", expanded=False):
+            st.markdown("""
+            <div style="font-size:11px;opacity:0.75;margin-bottom:8px;line-height:1.5">
+            Enter values not available in Jira (UAT, FTR override). These feed directly into the EHI.
+            </div>""", unsafe_allow_html=True)
+            uat = st.slider("UAT Acceptance Rate %", 0, 100,
+                            st.session_state.get("pm_uat", 75), key="slider_uat")
+            st.session_state["pm_uat"] = uat
+
+            use_ftr = st.toggle("Override First Time Right %",
+                                value=st.session_state.get("pm_use_ftr", False), key="tog_ftr")
+            st.session_state["pm_use_ftr"] = use_ftr
+            if use_ftr:
+                ftr = st.slider("First Time Right %", 0, 100,
+                                st.session_state.get("pm_ftr_val", 85), key="slider_ftr")
+                st.session_state["pm_ftr"]     = ftr
+                st.session_state["pm_ftr_val"] = ftr
+            else:
+                st.session_state["pm_ftr"] = None
+
         import datetime
+        st.markdown("---")
         st.caption(f"🕐 {datetime.datetime.now().strftime('%d %b %Y, %H:%M')}")
         st.markdown('</div>', unsafe_allow_html=True)
 
 
+# ── Helpers ───────────────────────────────────────────────────────────────
+
 def status_for(val, key):
+    if val is None:
+        return "N/A", "blue"
     t = KPI_THRESHOLDS.get(key, {})
     c = get_status_color(val, t, t.get("higher", True))
     return {"green": "On Track", "amber": "At Risk", "red": "Off Track"}.get(c, ""), c
 
 
+# ── Main ──────────────────────────────────────────────────────────────────
+
 def main():
     raw_df = get_data()
     sidebar(raw_df)
-    df = apply_global_filters(raw_df)
+    df   = apply_global_filters(raw_df)
     kpis = calculate_kpis(df)
     sprint_metrics = get_sprint_metrics(df)
 
+    pm_inputs = {
+        "uat_acceptance":        st.session_state.get("pm_uat", 75),
+        "ftr_override":          st.session_state.get("pm_ftr", None),
+        "est_accuracy_override": kpis.get("estimation_accuracy"),
+    }
+    ehi = calculate_ehi(df, pm_inputs)
+
     # ── Hero ──────────────────────────────────────────────────────────────
-    hs = kpis["health_score"]
-    hs_color = "#2E7D32" if hs >= 80 else "#F57F17" if hs >= 60 else "#C62828"
-    filename = st.session_state.get("filename", "")
+    filename     = st.session_state.get("filename", "")
     source_label = f"📁 {filename}" if filename else "🔵 Demo data"
-    sp_badge_label = "SP Done" if kpis["has_story_points"] else "Issues Done"
-    sp_badge_val   = kpis["sp_done"] if kpis["has_story_points"] else kpis["completed_stories"]
+    ehi_color_hex = {"green": "#2E7D32", "amber": "#F57F17", "red": "#C62828"}.get(ehi["ehi_color"], "#1565C0")
 
     st.markdown(f"""
     <div class="page-hero">
@@ -127,122 +156,200 @@ def main():
             </div>
         </div>
         <div style="display:flex;gap:12px;position:relative;z-index:1">
-            <div class="page-hero-badge">
-                <div class="page-hero-badge-label">Health Index</div>
-                <div class="page-hero-badge-val" style="color:{hs_color}">{hs}</div>
-            </div>
-            <div class="page-hero-badge">
-                <div class="page-hero-badge-label">{sp_badge_label}</div>
-                <div class="page-hero-badge-val">{sp_badge_val}</div>
+            <div class="page-hero-badge" style="min-width:130px">
+                <div class="page-hero-badge-label">Executive Health Index</div>
+                <div class="page-hero-badge-val" style="font-size:32px;color:{ehi_color_hex}">{ehi['ehi']}</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.7);font-weight:600">{ehi['ehi_status']}</div>
             </div>
             <div class="page-hero-badge">
                 <div class="page-hero-badge-label">Issue Count</div>
                 <div class="page-hero-badge-val">{kpis['total_stories']}</div>
             </div>
+            <div class="page-hero-badge">
+                <div class="page-hero-badge-label">Completed</div>
+                <div class="page-hero-badge-val">{kpis['completed_stories']}</div>
+            </div>
         </div>
     </div>
     """, unsafe_allow_html=True)
 
-    # ── KPI Row 1 ─────────────────────────────────────────────────────────
-    section_header("🎯", "Sprint & Delivery KPIs")
-    c1, c2, c3, c4, c5 = st.columns(5)
+    # ── EHI Section ───────────────────────────────────────────────────────
+    section_header("🎯", "Executive Health Index")
+
+    col_gauge, col_pillars, col_radar = st.columns([1.2, 1.4, 1])
+
+    with col_gauge:
+        st.markdown('<div class="chart-card" style="text-align:center">', unsafe_allow_html=True)
+        prev_score = None
+        if len(sprint_metrics) >= 2:
+            prev = sprint_metrics.iloc[-2]
+            prev_score = round(prev["predictability"] * 0.35 + prev["otif"] * 0.25 +
+                               prev["first_time_right"] * 0.25 + 80 * 0.15, 1)
+        fig = ehi_gauge(ehi["ehi"], ehi["ehi_status"], prev_score)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        # Trend badge
+        if prev_score is not None:
+            delta = round(ehi["ehi"] - prev_score, 1)
+            arrow = "↑" if delta >= 0 else "↓"
+            dc    = "#2E7D32" if delta >= 0 else "#C62828"
+            st.markdown(f"""
+            <div style="text-align:center;margin-top:-8px">
+                <span style="font-size:18px;font-weight:800;color:{dc}">{arrow} {abs(delta):+.1f}</span>
+                <span style="font-size:12px;color:#90A4AE;margin-left:6px">vs prev sprint</span>
+            </div>""", unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    with col_pillars:
+        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
+        fig2 = ehi_pillar_bars(ehi)
+        st.plotly_chart(fig2, use_container_width=True, config={"displayModeBar": False})
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    with col_radar:
+        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
+        fig3 = ehi_radar(ehi)
+        st.plotly_chart(fig3, use_container_width=True, config={"displayModeBar": False})
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    # ── Pillar summary strip ──────────────────────────────────────────────
+    st.markdown("<br>", unsafe_allow_html=True)
+    c1, c2, c3, c4 = st.columns(4)
+    for col, (pillar, icon, score, weight, comps) in zip(
+        [c1, c2, c3, c4],
+        [
+            ("Delivery",  "🚀", ehi["delivery_score"],  "35%",
+             f"Completion {ehi['sc_sprint_completion']:.0f}% · OTIF {ehi['sc_otif']:.0f}% · Predictability {ehi['sc_predictability']:.0f}%"),
+            ("Quality",   "✅", ehi["quality_score"],   "25%",
+             f"FTR {ehi['sc_ftr']:.0f}% · UAT {ehi['sc_uat']:.0f}% · Defect {ehi['sc_defect']:.0f}"),
+            ("Execution", "⚙️", ehi["execution_score"], "25%",
+             f"Est.Acc {ehi['sc_est_acc']:.0f}% · ResTime {ehi['sc_res_time']} · WIP {ehi['sc_wip']}"),
+            ("Risk",      "🛡️", ehi["risk_score"],      "15%",
+             f"Blocked {ehi['sc_blocked']} · Overdue {ehi['sc_overdue']} · Aging {ehi['sc_aging']}"),
+        ]
+    ):
+        bg    = "#E8F5E9" if score>=80 else "#FFF8E1" if score>=60 else "#FFEBEE"
+        color = "#2E7D32" if score>=80 else "#F57F17" if score>=60 else "#C62828"
+        col.markdown(f"""
+        <div style="background:{bg};border-radius:14px;padding:18px 20px;
+                    border-left:4px solid {color};height:100%">
+            <div style="font-size:12px;font-weight:700;color:{color};
+                        text-transform:uppercase;letter-spacing:0.5px">
+                {icon} {pillar} · {weight}
+            </div>
+            <div style="font-size:34px;font-weight:900;color:{color};
+                        line-height:1.1;letter-spacing:-1px;margin:8px 0 6px">
+                {score:.1f}
+            </div>
+            <div style="font-size:11px;color:#607D8B;line-height:1.6">{comps}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    divider()
+
+    # ── Component Scorecard ───────────────────────────────────────────────
+    section_header("📊", "All Component Scores")
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
+    fig4 = component_scorecard(ehi)
+    st.plotly_chart(fig4, use_container_width=True, config={"displayModeBar": False})
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    divider()
+
+    # ── EHI Trend + Velocity ──────────────────────────────────────────────
+    section_header("📈", "Trends")
+    col_t, col_v = st.columns(2)
+    with col_t:
+        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
+        fig5 = ehi_trend(sprint_metrics)
+        st.plotly_chart(fig5, use_container_width=True, config={"displayModeBar": False})
+        st.markdown('</div>', unsafe_allow_html=True)
+    with col_v:
+        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
+        fig6 = velocity_trend(sprint_metrics)
+        fig6.update_layout(height=280, margin=dict(l=20, r=20, t=40, b=30))
+        st.plotly_chart(fig6, use_container_width=True, config={"displayModeBar": False})
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    divider()
+
+    # ── Operational KPI Cards ─────────────────────────────────────────────
+    section_header("🔢", "Operational KPIs")
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
 
     st1, col1  = status_for(kpis["sprint_completion_pct"], "sprint_completion_pct")
     st2, col2  = status_for(kpis["sprint_otif"],           "sprint_otif")
     st3, col3  = status_for(kpis["defect_leakage"],        "defect_leakage")
     st4, col4  = status_for(kpis["reopened_pct"],          "reopened_pct")
     st5, col5_ = status_for(kpis["avg_resolution_days"],   "avg_resolution_days")
+    ea = kpis["estimation_accuracy"]
+    ea_disp = f"{ea}" if ea is not None else "N/A"
+    ea_unit = "%" if ea is not None else ""
+    st6, col6  = ("", "blue") if ea is None else status_for(ea, "estimation_accuracy")
 
-    with c1: kpi_card("Sprint Completion",  kpis["sprint_completion_pct"], "%",    "🏁", col1,  st1)
-    with c2: kpi_card("Sprint OTIF",        kpis["sprint_otif"],           "%",    "🚀", col2,  st2)
-    with c3: kpi_card("Defect Leakage",     kpis["defect_leakage"],        "%",    "🐛", col3,  st3)
-    with c4: kpi_card("Reopened Stories",   kpis["reopened_pct"],          "%",    "🔄", col4,  st4)
-    with c5: kpi_card("Avg Resolution",     kpis["avg_resolution_days"],   "days", "⏱️", col5_, st5)
+    with c1: kpi_card("Sprint Completion", kpis["sprint_completion_pct"], "%",    "🏁", col1,  st1)
+    with c2: kpi_card("Sprint OTIF",       kpis["sprint_otif"],           "%",    "🚀", col2,  st2)
+    with c3: kpi_card("Defect Leakage",    kpis["defect_leakage"],        "%",    "🐛", col3,  st3)
+    with c4: kpi_card("Reopened Stories",  kpis["reopened_pct"],          "%",    "🔄", col4,  st4)
+    with c5: kpi_card("Avg Resolution",    kpis["avg_resolution_days"],   "days", "⏱️", col5_, st5)
+    with c6: kpi_card("Est. Accuracy",     ea_disp,                       ea_unit,"📐", col6,  st6)
 
     st.markdown("<br>", unsafe_allow_html=True)
-
-    # ── KPI Row 2 ─────────────────────────────────────────────────────────
     c1, c2, c3, c4, c5 = st.columns(5)
-
-    ea = kpis["estimation_accuracy"]
-    if ea is not None:
-        st6, col6 = status_for(ea, "estimation_accuracy")
-        ea_display, ea_unit = ea, "%"
-    else:
-        st6, col6 = "N/A", "blue"
-        ea_display, ea_unit = "N/A", ""
-
-    with c1: kpi_card("Total Issues",   kpis["total_stories"],    "",  "📋", "blue")
-    with c2: kpi_card("Completed",      kpis["completed_stories"], "",  "✅", "green")
-    with c3: kpi_card("Open",           kpis["open_stories"],      "",  "📂",
+    with c1: kpi_card("Total Issues",  kpis["total_stories"],    "",  "📋", "blue")
+    with c2: kpi_card("Completed",     kpis["completed_stories"],"",  "✅", "green")
+    with c3: kpi_card("Open",          kpis["open_stories"],     "",  "📂",
                       "amber" if kpis["open_stories"] > 20 else "green")
-    with c4: kpi_card("Blocked",        kpis["blocked_stories"],   "",  "🚫",
+    with c4: kpi_card("Blocked",       kpis["blocked_stories"],  "",  "🚫",
                       "red" if kpis["blocked_stories"] > 5 else "amber")
-    with c5: kpi_card("Est. Accuracy",  ea_display, ea_unit, "📐", col6,
-                      st6 if ea is not None else "")
-
-    divider()
-
-    # ── Charts ────────────────────────────────────────────────────────────
-    section_header("📈", "Performance Overview")
-    col_a, col_b = st.columns(2)
-
-    with col_a:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        fig = velocity_trend(sprint_metrics)
-        fig.update_layout(height=320, margin=dict(l=20, r=20, t=40, b=30))
-        st.plotly_chart(fig, use_container_width=True,
-                        config={"displayModeBar": False})
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    with col_b:
-        st.markdown('<div class="chart-card">', unsafe_allow_html=True)
-        fig2 = health_gauge(kpis["health_score"])
-        fig2.update_layout(height=320, margin=dict(l=30, r=30, t=50, b=20))
-        st.plotly_chart(fig2, use_container_width=True,
-                        config={"displayModeBar": False})
-        st.markdown('</div>', unsafe_allow_html=True)
+    with c5: kpi_card("Bugs Total",    kpis["bugs_total"],       "",  "🐛",
+                      "red" if kpis["bugs_total"] > 15 else "amber" if kpis["bugs_total"] > 7 else "green")
 
     divider()
 
     # ── Summary Tables ────────────────────────────────────────────────────
-    section_header("📊", "Data Breakdown")
+    section_header("📄", "Data Summary")
     col_x, col_y, col_z = st.columns(3)
 
     with col_x:
         st.markdown("**Sprint Summary**")
         if "sprint" in df.columns:
             sdf = df.groupby("sprint").agg(
-                Total=("issue_key", "count"),
-                Done=("is_done", "sum"),
-                SP=("story_points", "sum"),
+                Total=("issue_key","count"),
+                Done=("is_done","sum"),
+                SP=("story_points","sum"),
             ).reset_index()
-            sdf["Completion"] = (sdf["Done"] / sdf["Total"].replace(0,1) * 100).round(1).astype(str) + "%"
+            sdf["Completion%"] = (sdf["Done"]/sdf["Total"].replace(0,1)*100).round(1)
             st.dataframe(sdf, use_container_width=True, hide_index=True)
 
     with col_y:
         st.markdown("**Priority Breakdown**")
         if "priority" in df.columns:
             pdf = df.groupby("priority").agg(
-                Total=("issue_key", "count"),
-                Done=("is_done", "sum"),
+                Total=("issue_key","count"),
+                Done=("is_done","sum"),
             ).reset_index()
             pdf["Open"] = pdf["Total"] - pdf["Done"]
             st.dataframe(pdf, use_container_width=True, hide_index=True)
 
     with col_z:
-        st.markdown("**Story Overview**")
-        overview = pd.DataFrame({
-            "Metric": ["Total Stories", "Completed", "Open", "Blocked",
-                       "Bugs", "SP Delivered", "SP Planned"],
-            "Value": [kpis["total_stories"], kpis["completed_stories"],
-                      kpis["open_stories"], kpis["blocked_stories"],
-                      kpis["bugs_total"], kpis["sp_done"], kpis["sp_planned"]]
+        st.markdown("**EHI Scorecard**")
+        scorecard = pd.DataFrame({
+            "Pillar":  ["Delivery","Quality","Execution","Risk","EHI"],
+            "Score":   [ehi["delivery_score"], ehi["quality_score"],
+                        ehi["execution_score"], ehi["risk_score"], ehi["ehi"]],
+            "Weight":  ["35%","25%","25%","15%","—"],
+            "Status":  [
+                "Healthy" if ehi["delivery_score"]>=80 else "Moderate" if ehi["delivery_score"]>=60 else "Critical",
+                "Healthy" if ehi["quality_score"]>=80 else "Moderate" if ehi["quality_score"]>=60 else "Critical",
+                "Healthy" if ehi["execution_score"]>=80 else "Moderate" if ehi["execution_score"]>=60 else "Critical",
+                "Healthy" if ehi["risk_score"]>=80 else "Moderate" if ehi["risk_score"]>=60 else "Critical",
+                ehi["ehi_status"],
+            ]
         })
-        st.dataframe(overview, use_container_width=True, hide_index=True)
+        st.dataframe(scorecard, use_container_width=True, hide_index=True)
 
     divider()
-    section_header("📄", "Recent Issues")
+    section_header("📋", "Recent Issues")
     display_cols = [c for c in ["issue_key","summary","status","priority",
                                 "assignee","sprint","story_points"] if c in df.columns]
     st.dataframe(df[display_cols].head(20), use_container_width=True, hide_index=True)
