@@ -9,6 +9,7 @@ from utils.kpi_calculator import (calculate_kpis, calculate_ehi,
 from utils.charts import (ehi_gauge, ehi_pillar_bars, ehi_radar,
                            ehi_trend, component_scorecard, velocity_trend)
 from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.kpi_drilldown import get_drilldown, KPI_LABELS
 
 st.set_page_config(
     page_title="Taabi PM Dashboard",
@@ -332,7 +333,22 @@ def main():
 
     # ── Operational KPI Cards ─────────────────────────────────────────────
     section_header("🔢", "Operational KPIs")
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
+    st.markdown(
+        '<p style="font-size:12px;color:#90A4AE;margin:-12px 0 14px">Click any card to see how it is calculated and the top / worst 10 issues.</p>',
+        unsafe_allow_html=True,
+    )
+
+    selected = st.session_state.get("selected_kpi")
+
+    def _kpi_btn(key: str):
+        is_active = selected == key
+        css_cls = "kpi-details-btn-active" if is_active else "kpi-details-btn"
+        label   = "✕ Close" if is_active else "🔍 Details"
+        st.markdown(f'<div class="{css_cls}">', unsafe_allow_html=True)
+        if st.button(label, key=f"btn_{key}", use_container_width=True):
+            st.session_state["selected_kpi"] = None if is_active else key
+            st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
 
     st1, col1  = status_for(kpis["sprint_completion_pct"], "sprint_completion_pct")
     st2, col2  = status_for(kpis["sprint_otif"],           "sprint_otif")
@@ -344,23 +360,98 @@ def main():
     ea_unit = "%" if ea is not None else ""
     st6, col6  = ("", "blue") if ea is None else status_for(ea, "estimation_accuracy")
 
-    with c1: kpi_card("Sprint Completion", kpis["sprint_completion_pct"], "%",    "🏁", col1,  st1)
-    with c2: kpi_card("Sprint OTIF",       kpis["sprint_otif"],           "%",    "🚀", col2,  st2)
-    with c3: kpi_card("Defect Leakage",    kpis["defect_leakage"],        "%",    "🐛", col3,  st3)
-    with c4: kpi_card("Reopened Stories",  kpis["reopened_pct"],          "%",    "🔄", col4,  st4)
-    with c5: kpi_card("Avg Resolution",    kpis["avg_resolution_days"],   "days", "⏱️", col5_, st5)
-    with c6: kpi_card("Est. Accuracy",     ea_disp,                       ea_unit,"📐", col6,  st6)
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
+    with c1:
+        kpi_card("Sprint Completion", kpis["sprint_completion_pct"], "%",    "🏁", col1,  st1)
+        _kpi_btn("sprint_completion_pct")
+    with c2:
+        kpi_card("Sprint OTIF",       kpis["sprint_otif"],           "%",    "🚀", col2,  st2)
+        _kpi_btn("sprint_otif")
+    with c3:
+        kpi_card("Defect Leakage",    kpis["defect_leakage"],        "%",    "🐛", col3,  st3)
+        _kpi_btn("defect_leakage")
+    with c4:
+        kpi_card("Reopened Stories",  kpis["reopened_pct"],          "%",    "🔄", col4,  st4)
+        _kpi_btn("reopened_pct")
+    with c5:
+        kpi_card("Avg Resolution",    kpis["avg_resolution_days"],   "days", "⏱️", col5_, st5)
+        _kpi_btn("avg_resolution_days")
+    with c6:
+        kpi_card("Est. Accuracy",     ea_disp,                       ea_unit,"📐", col6,  st6)
+        _kpi_btn("estimation_accuracy")
 
     st.markdown("<br>", unsafe_allow_html=True)
     c1, c2, c3, c4, c5 = st.columns(5)
-    with c1: kpi_card("Total Issues",  kpis["total_stories"],    "",  "📋", "blue")
-    with c2: kpi_card("Completed",     kpis["completed_stories"],"",  "✅", "green")
-    with c3: kpi_card("Open",          kpis["open_stories"],     "",  "📂",
-                      "amber" if kpis["open_stories"] > 20 else "green")
-    with c4: kpi_card("Blocked",       kpis["blocked_stories"],  "",  "🚫",
-                      "red" if kpis["blocked_stories"] > 5 else "amber")
-    with c5: kpi_card("Bugs Total",    kpis["bugs_total"],       "",  "🐛",
-                      "red" if kpis["bugs_total"] > 15 else "amber" if kpis["bugs_total"] > 7 else "green")
+    with c1:
+        kpi_card("Total Issues",  kpis["total_stories"],    "",  "📋", "blue")
+        _kpi_btn("total_stories")
+    with c2:
+        kpi_card("Completed",     kpis["completed_stories"],"",  "✅", "green")
+        _kpi_btn("completed_stories")
+    with c3:
+        kpi_card("Open",          kpis["open_stories"],     "",  "📂",
+                 "amber" if kpis["open_stories"] > 20 else "green")
+        _kpi_btn("open_stories")
+    with c4:
+        kpi_card("Blocked",       kpis["blocked_stories"],  "",  "🚫",
+                 "red" if kpis["blocked_stories"] > 5 else "amber")
+        _kpi_btn("blocked_stories")
+    with c5:
+        kpi_card("Bugs Total",    kpis["bugs_total"],       "",  "🐛",
+                 "red" if kpis["bugs_total"] > 15 else "amber" if kpis["bugs_total"] > 7 else "green")
+        _kpi_btn("bugs_total")
+
+    # ── Drill-down panel ──────────────────────────────────────────────────
+    if selected and selected in KPI_LABELS:
+        data = get_drilldown(df, selected, kpis)
+        if data:
+            kpi_label = KPI_LABELS[selected]
+            # Values chips HTML
+            chips_html = "".join(
+                f'<div class="drilldown-value-chip">'
+                f'<div class="drilldown-value-label">{lbl}</div>'
+                f'<div class="drilldown-value-num">{val}</div>'
+                f'</div>'
+                for lbl, val in data["values"].items()
+            )
+            st.markdown(f"""
+            <div class="drilldown-panel">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+                    <div>
+                        <div style="font-size:11px;font-weight:700;color:#90A4AE;text-transform:uppercase;
+                                    letter-spacing:0.7px;margin-bottom:4px">KPI Drill-down</div>
+                        <div style="font-size:20px;font-weight:800;color:#0D2B6E">{kpi_label}</div>
+                    </div>
+                </div>
+                <div class="drilldown-formula-box">
+                    <div class="drilldown-formula-title">📐 How it is calculated</div>
+                    <div class="drilldown-formula-text">{data['formula']}</div>
+                    <div class="drilldown-formula-detail">{data['formula_detail']}</div>
+                </div>
+                <div style="margin-bottom:20px">
+                    <div style="font-size:11px;font-weight:700;color:#607D8B;text-transform:uppercase;
+                                letter-spacing:0.6px;margin-bottom:8px">Values Used in Calculation</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px">{chips_html}</div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            # Tables side by side
+            t1, t2 = st.columns(2)
+            with t1:
+                st.markdown(f'<div class="drilldown-table-title">{data["best_label"]}</div>',
+                            unsafe_allow_html=True)
+                if data["best"] is not None and len(data["best"]) > 0:
+                    st.dataframe(data["best"], use_container_width=True, hide_index=True)
+                else:
+                    st.info("No data available.")
+            with t2:
+                st.markdown(f'<div class="drilldown-table-title">{data["worst_label"]}</div>',
+                            unsafe_allow_html=True)
+                if data["worst"] is not None and len(data["worst"]) > 0:
+                    st.dataframe(data["worst"], use_container_width=True, hide_index=True)
+                else:
+                    st.info("No data available.")
 
     divider()
 

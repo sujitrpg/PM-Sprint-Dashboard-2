@@ -410,6 +410,102 @@ footer { display: none !important; }
 .status-at-risk  { background: #FFF8E1; color: #E65100; }
 .status-delayed  { background: #FFEBEE; color: #C62828; }
 
+/* ─── KPI drill-down button ─────────────────────────── */
+.kpi-details-btn > div > button {
+    background: transparent !important;
+    border: 1px solid #BBDEFB !important;
+    border-radius: 8px !important;
+    color: #1565C0 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    padding: 4px 10px !important;
+    margin-top: 6px !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+    box-shadow: none !important;
+    transition: all 0.15s !important;
+}
+.kpi-details-btn > div > button:hover {
+    background: #E3F2FD !important;
+    border-color: #1565C0 !important;
+    transform: none !important;
+}
+.kpi-details-btn-active > div > button {
+    background: #1565C0 !important;
+    color: white !important;
+    border-color: #1565C0 !important;
+}
+
+/* ─── Drill-down panel ──────────────────────────────── */
+.drilldown-panel {
+    background: white;
+    border-radius: 18px;
+    padding: 28px 32px;
+    border: 1.5px solid #E3EAF6;
+    box-shadow: 0 4px 24px rgba(21,101,192,0.09);
+    margin: 16px 0 4px;
+}
+.drilldown-formula-box {
+    background: #F0F4FF;
+    border-radius: 12px;
+    padding: 16px 20px;
+    border-left: 4px solid #1565C0;
+    margin-bottom: 20px;
+}
+.drilldown-formula-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #1565C0;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 6px;
+}
+.drilldown-formula-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0D2B6E;
+    font-family: 'Courier New', monospace;
+    margin-bottom: 6px;
+}
+.drilldown-formula-detail {
+    font-size: 12px;
+    color: #607D8B;
+    line-height: 1.6;
+}
+.drilldown-value-chip {
+    display: inline-flex;
+    flex-direction: column;
+    background: #F8FAFF;
+    border: 1px solid #E3EAF6;
+    border-radius: 10px;
+    padding: 10px 16px;
+    min-width: 100px;
+    margin: 4px;
+}
+.drilldown-value-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #90A4AE;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+.drilldown-value-num {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0D2B6E;
+}
+.drilldown-table-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1565C0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #E3F2FD;
+}
+
 /* ─── Sidebar content padding ───────────────────────── */
 .sidebar-content { padding: 24px 20px; }
 
