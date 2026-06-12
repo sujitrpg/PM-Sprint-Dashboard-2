@@ -410,7 +410,7 @@ footer { display: none !important; }
 .status-at-risk  { background: #FFF8E1; color: #E65100; }
 .status-delayed  { background: #FFEBEE; color: #C62828; }
 
-/* ─── KPI drill-down button ─────────────────────────── */
+/* ─── KPI details button (grid mode) ────────────────── */
 .kpi-details-btn > div > button {
     background: transparent !important;
     border: 1px solid #BBDEFB !important;
@@ -423,41 +423,184 @@ footer { display: none !important; }
     height: auto !important;
     line-height: 1.4 !important;
     box-shadow: none !important;
-    transition: all 0.15s !important;
+    transition: background 0.15s, border-color 0.15s !important;
 }
 .kpi-details-btn > div > button:hover {
     background: #E3F2FD !important;
     border-color: #1565C0 !important;
     transform: none !important;
 }
-.kpi-details-btn-active > div > button {
-    background: #1565C0 !important;
-    color: white !important;
-    border-color: #1565C0 !important;
+
+/* ─── Back button (featured mode) ───────────────────── */
+.kpi-back-btn > div > button {
+    background: transparent !important;
+    border: 1px solid #BBDEFB !important;
+    border-radius: 8px !important;
+    color: #1565C0 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    padding: 6px 16px !important;
+    height: auto !important;
+    box-shadow: none !important;
+    margin-bottom: 12px !important;
+    transition: background 0.15s !important;
+}
+.kpi-back-btn > div > button:hover {
+    background: #E3F2FD !important;
+    transform: none !important;
 }
 
-/* ─── Drill-down panel ──────────────────────────────── */
-.drilldown-panel {
-    background: white;
-    border-radius: 18px;
-    padding: 28px 32px;
-    border: 1.5px solid #E3EAF6;
-    box-shadow: 0 4px 24px rgba(21,101,192,0.09);
-    margin: 16px 0 4px;
+/* ─── 3D keyframe animations ─────────────────────────── */
+@keyframes kpi-featured-in {
+    0%   { transform: scale(0.96) translateY(-8px); opacity: 0; }
+    60%  { transform: scale(1.01) translateY(2px);  opacity: 1; }
+    100% { transform: scale(1)    translateY(0);    opacity: 1; }
 }
+
+@keyframes kpi-drilldown-3d {
+    0% {
+        transform: perspective(1400px) rotateX(-90deg) scaleY(0.6);
+        opacity: 0;
+        transform-origin: top center;
+        box-shadow: 0 0 0 rgba(21,101,192,0);
+    }
+    50% {
+        transform: perspective(1400px) rotateX(10deg) scaleY(1.03);
+        opacity: 1;
+        transform-origin: top center;
+        box-shadow: 0 40px 90px rgba(21,101,192,0.30);
+    }
+    72% {
+        transform: perspective(1400px) rotateX(-4deg) scaleY(0.99);
+        transform-origin: top center;
+    }
+    88% {
+        transform: perspective(1400px) rotateX(1.5deg) scaleY(1);
+        transform-origin: top center;
+    }
+    100% {
+        transform: perspective(1400px) rotateX(0deg) scaleY(1);
+        opacity: 1;
+        transform-origin: top center;
+        box-shadow: 0 8px 32px rgba(21,101,192,0.13);
+    }
+}
+
+@keyframes drilldown-row-in {
+    0%   { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Featured KPI card ──────────────────────────────── */
+.kpi-featured-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    background: white;
+    border-radius: 18px 18px 0 0;
+    padding: 22px 28px;
+    box-shadow: 0 4px 20px rgba(21,101,192,0.10);
+    border: 1.5px solid #E3EAF6;
+    border-bottom: none;
+    position: relative;
+    overflow: hidden;
+    animation: kpi-featured-in 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.kpi-featured-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #0D2B6E, #1565C0, #1E88E5, #42A5F5, #1E88E5);
+    background-size: 200% 100%;
+    animation: shimmer-bar 2.5s linear infinite;
+}
+@keyframes shimmer-bar {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+.kpi-featured-icon-wrap {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 30px;
+}
+.kpi-featured-name {
+    font-size: 10px;
+    font-weight: 700;
+    color: #90A4AE;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    margin-bottom: 4px;
+}
+.kpi-featured-value {
+    font-size: 52px;
+    font-weight: 900;
+    letter-spacing: -2.5px;
+    line-height: 1;
+}
+.kpi-featured-unit {
+    font-size: 18px;
+    font-weight: 500;
+    color: #90A4AE;
+    letter-spacing: 0;
+}
+.kpi-featured-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 28px;
+    font-size: 13px;
+    font-weight: 700;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.kpi-featured-target {
+    font-size: 12px;
+    color: #90A4AE;
+    padding-left: 20px;
+    border-left: 1px solid #E3EAF6;
+    flex-shrink: 0;
+}
+
+/* ─── 3D animated drill-down panel ──────────────────── */
+.drilldown-panel-3d {
+    background: white;
+    border-radius: 0 0 18px 18px;
+    border: 1.5px solid #E3EAF6;
+    border-top: none;
+    overflow: hidden;
+    animation: kpi-drilldown-3d 0.70s cubic-bezier(0.23, 1, 0.32, 1) both;
+    transform-origin: top center;
+    position: relative;
+}
+.drilldown-glow-line {
+    height: 3px;
+    width: 100%;
+}
+.drilldown-inner {
+    padding: 24px 28px 20px;
+}
+
+/* ─── Formula & value chips ──────────────────────────── */
 .drilldown-formula-box {
     background: #F0F4FF;
     border-radius: 12px;
     padding: 16px 20px;
     border-left: 4px solid #1565C0;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 .drilldown-formula-title {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     color: #1565C0;
     text-transform: uppercase;
-    letter-spacing: 0.7px;
+    letter-spacing: 0.8px;
     margin-bottom: 6px;
 }
 .drilldown-formula-text {
@@ -479,31 +622,32 @@ footer { display: none !important; }
     border: 1px solid #E3EAF6;
     border-radius: 10px;
     padding: 10px 16px;
-    min-width: 100px;
-    margin: 4px;
+    min-width: 90px;
 }
 .drilldown-value-label {
-    font-size: 10px;
-    font-weight: 600;
+    font-size: 9px;
+    font-weight: 700;
     color: #90A4AE;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
     margin-bottom: 2px;
 }
 .drilldown-value-num {
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
     color: #0D2B6E;
 }
 .drilldown-table-title {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    color: #1565C0;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
     margin-bottom: 8px;
     padding-bottom: 6px;
     border-bottom: 2px solid #E3F2FD;
+}
+.drilldown-tables-row {
+    animation: drilldown-row-in 0.5s 0.45s cubic-bezier(0.23,1,0.32,1) both;
 }
 
 /* ─── Sidebar content padding ───────────────────────── */
