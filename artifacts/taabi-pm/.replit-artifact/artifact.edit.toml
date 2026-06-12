@@ -1,0 +1,16 @@
+kind = "web"
+previewPath = "/"
+title = "Taabi PM Dashboard"
+version = "1.0.0"
+id = "taabi-pm-dashboard-v1"
+
+[[services]]
+localPort = 5000
+name = "Taabi PM Dashboard"
+paths = ["/"]
+
+[services.env]
+PORT = "5000"
+
+[services.development]
+run = "cd /home/runner/workspace/artifacts/taabi-pm && streamlit run app.py --server.port 5000 --server.address 0.0.0.0 --server.headless true --server.enableCORS false --server.enableXsrfProtection false"
