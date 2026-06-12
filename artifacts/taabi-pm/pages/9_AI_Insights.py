@@ -1,279 +1,175 @@
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
 from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import calculate_kpis, get_sprint_metrics
+from utils.styles import apply_styles, hero, section_header, divider
 import pandas as pd
 
 st.set_page_config(page_title="AI Insights | Taabi", layout="wide")
-st.markdown("""
-<style>
-.block-container{padding-top:1rem!important}
-.insight-card{background:white;border-radius:12px;padding:20px;box-shadow:0 2px 10px rgba(21,101,192,0.10);margin-bottom:16px;border-left:4px solid #1565C0}
-.insight-title{font-size:14px;font-weight:700;color:#1565C0;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px}
-.insight-body{font-size:13px;color:#1A1A2E;line-height:1.7}
-.insight-bullet{padding:4px 0;border-bottom:1px solid #F0F4FF}
-.insight-bullet:last-child{border-bottom:none}
-.rec-card{background:#F0F4FF;border-radius:10px;padding:16px;margin-bottom:10px;border:1px solid #BBDEFB}
-.rec-title{font-weight:700;color:#1565C0;font-size:13px}
-.rec-body{color:#1A1A2E;font-size:12px;margin-top:4px;line-height:1.6}
-</style>""", unsafe_allow_html=True)
+apply_styles()
 
 df = apply_global_filters(get_data())
 kpis = calculate_kpis(df)
 sprint_metrics = get_sprint_metrics(df)
 
 
-def generate_insights(kpis: dict, sprint_metrics: pd.DataFrame) -> dict:
-    has_sprints = not sprint_metrics.empty and len(sprint_metrics) >= 2
-    last = sprint_metrics.iloc[-1] if has_sprints else None
-    prev = sprint_metrics.iloc[-2] if has_sprints and len(sprint_metrics) >= 2 else None
+def generate(kpis, sprint_metrics):
+    has = not sprint_metrics.empty and len(sprint_metrics) >= 2
+    last = sprint_metrics.iloc[-1] if has else None
+    prev = sprint_metrics.iloc[-2] if has and len(sprint_metrics)>=2 else None
 
-    velocity_change = round(last["velocity"] - prev["velocity"], 1) if last is not None and prev is not None else 0
-    velocity_dir = "increased" if velocity_change >= 0 else "decreased"
-    velocity_pct = abs(round(velocity_change / max(1, prev["velocity"]) * 100, 1)) if prev is not None else 0
+    vel_change = round(last["velocity"]-prev["velocity"],1) if last and prev else 0
+    vel_dir = "increased" if vel_change>=0 else "decreased"
+    vel_pct = abs(round(vel_change/max(1, prev["velocity"])*100,1)) if prev else 0
 
-    sprint_summary = []
-    if last is not None:
-        sprint_summary.append(
-            f"📈 Velocity {velocity_dir} by {velocity_pct}% vs previous sprint "
-            f"({int(prev['velocity']) if prev is not None else '—'} → {int(last['velocity'])} SP)."
-        )
-        sprint_summary.append(
-            f"🎯 Sprint predictability is {last['predictability']}% "
-            f"({'above' if last['predictability'] >= 85 else 'below'} the 85% target)."
-        )
-        sprint_summary.append(
-            f"✅ OTIF stands at {last['otif']}% "
-            f"({'meeting' if last['otif'] >= 90 else 'missing'} the 90% delivery target)."
-        )
-        sprint_summary.append(
-            f"🔄 First-Time-Right is {last['first_time_right']}%, indicating "
-            f"{'strong' if last['first_time_right'] >= 85 else 'moderate'} quality discipline."
-        )
+    sprint = []
+    if last:
+        sprint += [
+            f"Velocity {vel_dir} by {vel_pct}% vs previous sprint ({int(prev['velocity'])} → {int(last['velocity'])} SP).",
+            f"Sprint predictability is {last['predictability']}% — {'above' if last['predictability']>=85 else 'below'} the 85% target.",
+            f"OTIF stands at {last['otif']}% — {'meeting' if last['otif']>=90 else 'missing'} the 90% delivery target.",
+            f"First-Time-Right is {last['first_time_right']}%, indicating {'strong' if last['first_time_right']>=85 else 'moderate'} quality discipline.",
+        ]
     else:
-        sprint_summary.append("Upload data with sprint information for sprint-level analysis.")
+        sprint = ["Upload data with sprint information for sprint-level analysis."]
 
-    risk_summary = []
-    if kpis["blocked_stories"] > 5:
-        risk_summary.append(
-            f"🚫 {kpis['blocked_stories']} blocked stories detected — immediate dependency resolution required."
-        )
+    risk = []
+    if kpis["blocked_stories"]>5:
+        risk.append(f"{kpis['blocked_stories']} blocked stories detected — immediate dependency resolution required.")
     else:
-        risk_summary.append(f"✅ Blocked story count is low ({kpis['blocked_stories']}). No blockers at risk scale.")
-
-    if kpis["reopened_pct"] > 8:
-        risk_summary.append(
-            f"⚠️ Reopened story rate at {kpis['reopened_pct']}% exceeds the 8% threshold by "
-            f"{round(kpis['reopened_pct'] - 8, 1)}% — review requirement clarity and acceptance criteria."
-        )
+        risk.append(f"Blocked story count is low ({kpis['blocked_stories']}). No significant blockers.")
+    if kpis["reopened_pct"]>8:
+        risk.append(f"Reopened story rate {kpis['reopened_pct']}% exceeds 8% threshold by {round(kpis['reopened_pct']-8,1)}% — review acceptance criteria.")
     else:
-        risk_summary.append(f"✅ Reopened story rate ({kpis['reopened_pct']}%) is within acceptable limits.")
-
-    if kpis["avg_resolution_days"] > 7:
-        risk_summary.append(
-            f"⏱️ Average resolution time is {kpis['avg_resolution_days']} days — exceeds 7-day SLA. "
-            "Consider sprint capacity review."
-        )
+        risk.append(f"Reopened story rate ({kpis['reopened_pct']}%) within acceptable limits.")
+    if kpis["avg_resolution_days"]>7:
+        risk.append(f"Average resolution time {kpis['avg_resolution_days']} days exceeds 7-day SLA. Sprint capacity review recommended.")
     else:
-        risk_summary.append(
-            f"✅ Average resolution time ({kpis['avg_resolution_days']}d) is within SLA targets."
-        )
+        risk.append(f"Average resolution time ({kpis['avg_resolution_days']}d) within SLA targets.")
+    if kpis["open_stories"]>kpis["total_stories"]*0.4:
+        risk.append(f"Open backlog at {kpis['open_stories']} items ({round(kpis['open_stories']/max(1,kpis['total_stories'])*100)}% of total). Grooming recommended.")
 
-    if kpis["open_stories"] > kpis["total_stories"] * 0.4:
-        risk_summary.append(
-            f"📋 Open backlog is {kpis['open_stories']} items ({round(kpis['open_stories']/max(1,kpis['total_stories'])*100)}% of total). "
-            "Backlog grooming recommended."
-        )
+    quality = []
+    dl = kpis["defect_leakage"]
+    if dl<=5:   quality.append(f"Defect leakage at {dl}% — excellent quality gate performance.")
+    elif dl<=10: quality.append(f"Defect leakage at {dl}% — approaching the 10% threshold. Review QA coverage.")
+    else:        quality.append(f"Defect leakage at {dl}% exceeds threshold. Immediate QA process review required.")
+    ea = kpis["estimation_accuracy"]
+    quality.append(f"Estimation accuracy {ea}% — {'well-calibrated teams' if ea>=85 else 'planning poker sessions recommended'}.")
+    if has and len(sprint_metrics)>=3 and sprint_metrics.tail(3)["first_time_right"].is_monotonic_increasing:
+        quality.append("First-Time-Right % has improved for three consecutive sprints — quality culture strengthening.")
 
-    quality_summary = []
-    if kpis["defect_leakage"] <= 5:
-        quality_summary.append(
-            f"🏆 Defect leakage at {kpis['defect_leakage']}% — excellent quality gate performance."
-        )
-    elif kpis["defect_leakage"] <= 10:
-        quality_summary.append(
-            f"⚠️ Defect leakage at {kpis['defect_leakage']}% — approaching the 10% threshold. "
-            "Review QA coverage."
-        )
-    else:
-        quality_summary.append(
-            f"🔴 Defect leakage at {kpis['defect_leakage']}% exceeds threshold. "
-            "Immediate QA process review recommended."
-        )
+    delivery = []
+    done_pct = round(kpis["completed_stories"]/max(1,kpis["total_stories"])*100,1)
+    delivery += [
+        f"{kpis['completed_stories']} of {kpis['total_stories']} stories completed ({done_pct}% completion rate).",
+        f"{kpis['sp_done']} story points delivered of {kpis['sp_planned']} planned — OTIF: {kpis['sprint_otif']}%.",
+        f"Executive Health Index: {kpis['health_score']}/100 — {'Excellent' if kpis['health_score']>=80 else 'Good' if kpis['health_score']>=60 else 'Needs Attention'}.",
+    ]
 
-    quality_summary.append(
-        f"📐 Estimation accuracy is {kpis['estimation_accuracy']}% — "
-        f"{'well-calibrated' if kpis['estimation_accuracy'] >= 85 else 'needs improvement'}. "
-        f"{'Teams are breaking down stories effectively.' if kpis['estimation_accuracy'] >= 85 else 'Consider planning poker and story refinement sessions.'}"
+    recs = []
+    if kpis["estimation_accuracy"]<75:
+        recs.append(("🔴 HIGH", "Improve Estimation Practices",
+            f"Accuracy at {kpis['estimation_accuracy']}%. Introduce Planning Poker, story decomposition workshops, and historical velocity analysis. Target: 85%+ within 2 sprints."))
+    if kpis["blocked_stories"]>3:
+        recs.append(("🔴 HIGH", "Resolve Sprint Blockers",
+            f"{kpis['blocked_stories']} items blocked. Schedule daily blocker reviews. Assign scrum master to track dependencies. Clear P0/P1 blockers within 48 hours."))
+    if kpis["defect_leakage"]>8:
+        recs.append(("🟡 MEDIUM", "Strengthen Quality Gates",
+            f"Defect leakage at {kpis['defect_leakage']}%. Implement automated regression, mandatory code review SLA < 4h, and shift-left testing."))
+    if kpis["reopened_pct"]>5:
+        recs.append(("🟡 MEDIUM", "Tighten Acceptance Criteria",
+            f"Reopened rate {kpis['reopened_pct']}%. Implement Definition of Done checklist, 3-amigos review, and UAT sign-off before Done."))
+    if kpis["sprint_completion_pct"]<80:
+        recs.append(("🟡 MEDIUM", "Optimize Sprint Capacity",
+            f"Completion at {kpis['sprint_completion_pct']}%. Review velocity trends, account for 20% meeting overhead, add buffer stories."))
+    if not recs:
+        recs.append(("🟢 INFO", "Strong Performance — Sustain Momentum",
+            "All KPIs performing well. Focus on velocity consistency, proactive grooming, and knowledge sharing."))
+    return dict(sprint=sprint, risk=risk, quality=quality, delivery=delivery, recs=recs)
+
+
+hero("🤖 AI Product Insights",
+     "Rule-based executive intelligence — auto-generated from your Jira data",
+     "Health Score", f"{kpis['health_score']}/100")
+
+col_btn, _ = st.columns([1,4])
+with col_btn:
+    if st.button("🔄 Regenerate Insights", type="secondary"):
+        st.rerun()
+
+insights = generate(kpis, sprint_metrics)
+
+SECTION_STYLES = {
+    "sprint":   ("#E3F2FD","#1565C0","🏃","Sprint Summary"),
+    "delivery": ("#E8F5E9","#2E7D32","📦","Delivery Summary"),
+    "risk":     ("#FFEBEE","#C62828","⚠️","Risk Summary"),
+    "quality":  ("#FFF8E1","#E65100","🔬","Quality Summary"),
+}
+
+col_l, col_r = st.columns(2)
+for i, (key, (bg, color, icon, title)) in enumerate(SECTION_STYLES.items()):
+    col = col_l if i%2==0 else col_r
+    bullets = "".join(
+        f'<div style="padding:8px 0;border-bottom:1px solid {bg};font-size:13px;'
+        f'color:#455A64;line-height:1.65">{b}</div>'
+        for b in insights[key]
     )
+    col.markdown(f"""
+    <div class="insight-box" style="border-left-color:{color}">
+        <h4 style="color:{color}">{icon} {title}</h4>
+        {bullets}
+    </div>
+    """, unsafe_allow_html=True)
 
-    if has_sprints and len(sprint_metrics) >= 3:
-        last3 = sprint_metrics.tail(3)
-        if last3["first_time_right"].is_monotonic_increasing:
-            quality_summary.append(
-                "📈 First-Time-Right % has improved for three consecutive sprints — quality culture strengthening."
-            )
+divider()
+section_header("💡", "PM Recommendations")
 
-    delivery_summary = []
-    done_pct = round(kpis["completed_stories"] / max(1, kpis["total_stories"]) * 100, 1)
-    delivery_summary.append(
-        f"🚀 {kpis['completed_stories']} of {kpis['total_stories']} stories completed ({done_pct}% completion rate)."
-    )
-    delivery_summary.append(
-        f"📦 {kpis['sp_done']} story points delivered of {kpis['sp_planned']} planned (OTIF: {kpis['sprint_otif']}%)."
-    )
-    delivery_summary.append(
-        f"🏥 Executive Health Index: {kpis['health_score']}/100 — "
-        f"{'Excellent' if kpis['health_score'] >= 80 else 'Good' if kpis['health_score'] >= 60 else 'Needs Attention'}."
-    )
-
-    recommendations = []
-    if kpis["estimation_accuracy"] < 75:
-        recommendations.append({
-            "priority": "🔴 HIGH",
-            "title": "Improve Estimation Practices",
-            "body": (
-                f"Estimation accuracy is {kpis['estimation_accuracy']}% — below the 75% minimum. "
-                "Introduce mandatory Planning Poker sessions, story decomposition workshops, and historical velocity analysis. "
-                "Target: 85%+ accuracy within 2 sprints."
-            )
-        })
-    if kpis["blocked_stories"] > 3:
-        recommendations.append({
-            "priority": "🔴 HIGH",
-            "title": "Resolve Sprint Blockers",
-            "body": (
-                f"{kpis['blocked_stories']} items are blocked. Schedule a daily standup blocker review. "
-                "Assign a scrum master to track and escalate dependencies. "
-                "Aim to clear all P0/P1 blockers within 48 hours."
-            )
-        })
-    if kpis["defect_leakage"] > 8:
-        recommendations.append({
-            "priority": "🟡 MEDIUM",
-            "title": "Strengthen Quality Gates",
-            "body": (
-                f"Defect leakage at {kpis['defect_leakage']}%. "
-                "Implement automated regression suite, mandatory code review SLA (< 4 hours), "
-                "and acceptance criteria review before sprint start. Consider shift-left testing."
-            )
-        })
-    if kpis["reopened_pct"] > 5:
-        recommendations.append({
-            "priority": "🟡 MEDIUM",
-            "title": "Tighten Acceptance Criteria",
-            "body": (
-                f"Reopened story rate ({kpis['reopened_pct']}%) suggests ambiguous acceptance criteria. "
-                "Implement Definition of Done checklist, 3-amigos review for complex stories, "
-                "and UAT sign-off before marking stories Done."
-            )
-        })
-    if kpis["sprint_completion_pct"] < 80:
-        recommendations.append({
-            "priority": "🟡 MEDIUM",
-            "title": "Optimize Sprint Capacity Planning",
-            "body": (
-                f"Sprint completion at {kpis['sprint_completion_pct']}% — below 80% target. "
-                "Review sprint velocity trends, account for meeting overhead (typically 20%), "
-                "and implement buffer stories to fill partial capacity."
-            )
-        })
-    if not recommendations:
-        recommendations.append({
-            "priority": "🟢 INFO",
-            "title": "Strong Performance — Sustain Momentum",
-            "body": (
-                "All key KPIs are performing well. Focus on maintaining velocity consistency, "
-                "proactive backlog grooming, and knowledge sharing across teams. "
-                "Consider publishing team performance dashboards to stakeholders."
-            )
-        })
-
-    return {
-        "sprint": sprint_summary,
-        "risk": risk_summary,
-        "quality": quality_summary,
-        "delivery": delivery_summary,
-        "recommendations": recommendations,
-    }
-
-
-st.markdown("## 🤖 AI Product Insights")
-st.markdown("*Rule-based executive intelligence derived from your Jira data — updated automatically on upload.*")
-
-if st.button("🔄 Regenerate Insights", use_container_width=False):
-    st.rerun()
-
-insights = generate_insights(kpis, sprint_metrics)
-
-col_left, col_right = st.columns(2)
-
-with col_left:
-    st.markdown("""<div class="insight-card">
-    <div class="insight-title">🏃 Sprint Summary</div>
-    <div class="insight-body">""" + "".join(f'<div class="insight-bullet">{b}</div>' for b in insights["sprint"]) +
-    "</div></div>", unsafe_allow_html=True)
-
-    st.markdown("""<div class="insight-card" style="border-left-color:#2E7D32">
-    <div class="insight-title" style="color:#2E7D32">📦 Delivery Summary</div>
-    <div class="insight-body">""" + "".join(f'<div class="insight-bullet">{b}</div>' for b in insights["delivery"]) +
-    "</div></div>", unsafe_allow_html=True)
-
-with col_right:
-    st.markdown("""<div class="insight-card" style="border-left-color:#C62828">
-    <div class="insight-title" style="color:#C62828">⚠️ Risk Summary</div>
-    <div class="insight-body">""" + "".join(f'<div class="insight-bullet">{b}</div>' for b in insights["risk"]) +
-    "</div></div>", unsafe_allow_html=True)
-
-    st.markdown("""<div class="insight-card" style="border-left-color:#F57F17">
-    <div class="insight-title" style="color:#F57F17">🔬 Quality Summary</div>
-    <div class="insight-body">""" + "".join(f'<div class="insight-bullet">{b}</div>' for b in insights["quality"]) +
-    "</div></div>", unsafe_allow_html=True)
-
-st.markdown("---")
-st.markdown("### 💡 PM Recommendations")
-
-for rec in insights["recommendations"]:
+for priority, title, body in insights["recs"]:
+    p_color = {"🔴 HIGH":"#FFEBEE","🟡 MEDIUM":"#FFF8E1","🟢 INFO":"#E8F5E9"}.get(priority,"#F0F4FF")
+    b_color = {"🔴 HIGH":"#C62828","🟡 MEDIUM":"#E65100","🟢 INFO":"#2E7D32"}.get(priority,"#1565C0")
     st.markdown(f"""
-    <div class="rec-card">
-        <div class="rec-title">{rec['priority']} — {rec['title']}</div>
-        <div class="rec-body">{rec['body']}</div>
-    </div>""", unsafe_allow_html=True)
+    <div style="background:{p_color};border-radius:14px;padding:20px 24px;
+                margin-bottom:12px;border-left:5px solid {b_color}">
+        <div style="font-size:12px;font-weight:800;color:{b_color};
+                    text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">
+            {priority} &nbsp;·&nbsp; {title}
+        </div>
+        <div style="font-size:13px;color:#455A64;line-height:1.7">{body}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-st.markdown("---")
-st.markdown("### 📋 Executive Report Format")
+st.session_state["ai_insights_text"] = "\n\n".join([
+    "## Sprint Summary\n"   + "\n".join(insights["sprint"]),
+    "## Risk Summary\n"     + "\n".join(insights["risk"]),
+    "## Quality Summary\n"  + "\n".join(insights["quality"]),
+    "## Delivery Summary\n" + "\n".join(insights["delivery"]),
+])
 
-with st.expander("📄 View Full Executive Report Text", expanded=False):
-    report_text = f"""
-TAABI PRODUCT MANAGEMENT — EXECUTIVE SUMMARY
-Generated: {pd.Timestamp.now().strftime('%B %d, %Y')}
-{'='*60}
-
-HEALTH INDEX: {kpis['health_score']}/100
+divider()
+section_header("📄", "Export Report Text")
+report = f"""TAABI PRODUCT MANAGEMENT — EXECUTIVE SUMMARY
+{"="*60}
+Health Index: {kpis['health_score']}/100
 
 SPRINT SUMMARY
-{chr(10).join('• ' + b for b in insights['sprint'])}
+{chr(10).join("• " + b for b in insights["sprint"])}
 
 RISK SUMMARY
-{chr(10).join('• ' + b for b in insights['risk'])}
+{chr(10).join("• " + b for b in insights["risk"])}
 
 QUALITY SUMMARY
-{chr(10).join('• ' + b for b in insights['quality'])}
+{chr(10).join("• " + b for b in insights["quality"])}
 
 DELIVERY SUMMARY
-{chr(10).join('• ' + b for b in insights['delivery'])}
+{chr(10).join("• " + b for b in insights["delivery"])}
 
-PM RECOMMENDATIONS
-{chr(10).join(f"[{r['priority']}] {r['title']}: {r['body']}" for r in insights['recommendations'])}
+RECOMMENDATIONS
+{chr(10).join(f"[{p}] {t}: {b}" for p,t,b in insights["recs"])}
 """
-    st.code(report_text, language=None)
-    st.download_button("📥 Download Report Text", report_text, "taabi_insights.txt", "text/plain")
-
-if "ai_insights_text" not in st.session_state:
-    st.session_state["ai_insights_text"] = "\n\n".join([
-        "## Sprint Summary\n" + "\n".join(insights["sprint"]),
-        "## Risk Summary\n" + "\n".join(insights["risk"]),
-        "## Quality Summary\n" + "\n".join(insights["quality"]),
-        "## Delivery Summary\n" + "\n".join(insights["delivery"]),
-    ])
+with st.expander("View Report Text"):
+    st.code(report, language=None)
+    st.download_button("📥 Download .txt", report,
+                       "taabi_insights.txt","text/plain", use_container_width=True)

@@ -1,105 +1,97 @@
 import streamlit as st
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
 from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import get_sprint_metrics
 from utils.charts import (burndown_chart, velocity_trend, sprint_predictability_chart,
                            first_time_right_chart, fig_layout)
+from utils.styles import apply_styles, hero, section_header, kpi_card, divider
 import plotly.graph_objects as go
 
 st.set_page_config(page_title="Sprint Health | Taabi", layout="wide")
-st.markdown("""
-<style>
-.block-container{padding-top:1rem!important}
-.kpi-mini{background:white;border-radius:10px;padding:14px;box-shadow:0 2px 8px rgba(21,101,192,0.10);text-align:center}
-.kpi-mini-label{font-size:10px;color:#78909C;text-transform:uppercase;font-weight:600}
-.kpi-mini-val{font-size:22px;font-weight:700;color:#1565C0}
-</style>""", unsafe_allow_html=True)
+apply_styles()
 
 df = apply_global_filters(get_data())
 sprint_metrics = get_sprint_metrics(df)
 
-st.markdown("## 🏃 Sprint Health")
+hero("🏃 Sprint Health",
+     "Burndown · Velocity · Predictability · First-Time-Right",
+     "Sprints Tracked", str(len(sprint_metrics)))
 
 if sprint_metrics.empty:
-    st.warning("No sprint data available. Upload a Jira export with sprint information.")
+    st.warning("No sprint data found. Upload a Jira export with sprint information.")
     st.stop()
 
-latest = sprint_metrics.iloc[-1]
-col1, col2, col3, col4, col5, col6 = st.columns(6)
-with col1:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">Velocity</div><div class="kpi-mini-val">{int(latest["velocity"])} SP</div></div>', unsafe_allow_html=True)
-with col2:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">Predictability</div><div class="kpi-mini-val">{latest["predictability"]}%</div></div>', unsafe_allow_html=True)
-with col3:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">OTIF</div><div class="kpi-mini-val">{latest["otif"]}%</div></div>', unsafe_allow_html=True)
-with col4:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">First Time Right</div><div class="kpi-mini-val">{latest["first_time_right"]}%</div></div>', unsafe_allow_html=True)
-with col5:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">SP Planned</div><div class="kpi-mini-val">{int(latest["sp_planned"])}</div></div>', unsafe_allow_html=True)
-with col6:
-    st.markdown(f'<div class="kpi-mini"><div class="kpi-mini-label">SP Delivered</div><div class="kpi-mini-val">{int(latest["sp_done"])}</div></div>', unsafe_allow_html=True)
+last = sprint_metrics.iloc[-1]
+prev = sprint_metrics.iloc[-2] if len(sprint_metrics) >= 2 else None
 
-st.markdown("---")
+# ── Top KPIs ──────────────────────────────────────────────────────────────
+c1, c2, c3, c4, c5, c6 = st.columns(6)
+vel_delta = int(last["velocity"] - prev["velocity"]) if prev is not None else 0
+
+with c1: kpi_card("Velocity", int(last["velocity"]), "SP", "⚡",
+                  "green" if last["velocity"] >= 30 else "amber")
+with c2: kpi_card("Predictability", last["predictability"], "%", "🎯",
+                  "green" if last["predictability"] >= 85 else "amber" if last["predictability"] >= 70 else "red",
+                  "On Track" if last["predictability"] >= 85 else "At Risk" if last["predictability"] >= 70 else "Off Track")
+with c3: kpi_card("OTIF", last["otif"], "%", "🚀",
+                  "green" if last["otif"] >= 90 else "amber" if last["otif"] >= 75 else "red",
+                  "On Track" if last["otif"] >= 90 else "At Risk")
+with c4: kpi_card("First Time Right", last["first_time_right"], "%", "✅",
+                  "green" if last["first_time_right"] >= 90 else "amber")
+with c5: kpi_card("SP Planned", int(last["sp_planned"]), "", "📋", "blue")
+with c6: kpi_card("SP Delivered", int(last["sp_done"]), "", "📦",
+                  "green" if last["sp_done"] >= last["sp_planned"] * 0.9 else "amber")
+
+divider()
+section_header("📉", "Sprint Burndown")
 
 sprints = sorted(sprint_metrics["sprint"].unique().tolist())
-selected_sprint = st.selectbox("Select Sprint for Burndown", sprints, index=len(sprints) - 1)
+selected_sprint = st.selectbox("Select Sprint", sprints, index=len(sprints)-1,
+                               label_visibility="collapsed")
 
-col_left, col_right = st.columns(2)
-with col_left:
+col_a, col_b = st.columns(2)
+with col_a:
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     sprint_df = df[df["sprint"] == selected_sprint] if "sprint" in df.columns else df
     fig = burndown_chart(sprint_df, selected_sprint)
-    st.plotly_chart(fig, use_container_width=True, config={"toImageButtonOptions": {"filename": "burndown"}})
+    fig.update_layout(height=330, margin=dict(l=20, r=20, t=40, b=30))
+    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.markdown('</div>', unsafe_allow_html=True)
 
-with col_right:
+with col_b:
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     fig2 = velocity_trend(sprint_metrics)
-    st.plotly_chart(fig2, use_container_width=True, config={"toImageButtonOptions": {"filename": "velocity"}})
+    fig2.update_layout(height=330, margin=dict(l=20, r=20, t=40, b=30))
+    st.plotly_chart(fig2, use_container_width=True, config={"displayModeBar": False})
+    st.markdown('</div>', unsafe_allow_html=True)
 
-col_l2, col_r2 = st.columns(2)
-with col_l2:
+divider()
+section_header("📊", "Quality & Predictability Trends")
+
+col_c, col_d = st.columns(2)
+with col_c:
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     fig3 = sprint_predictability_chart(sprint_metrics)
-    st.plotly_chart(fig3, use_container_width=True, config={"toImageButtonOptions": {"filename": "predictability"}})
+    fig3.update_layout(height=310, margin=dict(l=20, r=20, t=40, b=30))
+    st.plotly_chart(fig3, use_container_width=True, config={"displayModeBar": False})
+    st.markdown('</div>', unsafe_allow_html=True)
 
-with col_r2:
+with col_d:
+    st.markdown('<div class="chart-card">', unsafe_allow_html=True)
     fig4 = first_time_right_chart(sprint_metrics)
-    st.plotly_chart(fig4, use_container_width=True, config={"toImageButtonOptions": {"filename": "ftr"}})
+    fig4.update_layout(height=310, margin=dict(l=20, r=20, t=40, b=30))
+    st.plotly_chart(fig4, use_container_width=True, config={"displayModeBar": False})
+    st.markdown('</div>', unsafe_allow_html=True)
 
-st.markdown("---")
-st.markdown("#### Sprint Metrics Table")
+divider()
+section_header("📋", "Sprint Metrics Table")
 
-display_cols = {
+disp = sprint_metrics.rename(columns={
     "sprint": "Sprint", "total_stories": "Total", "done_stories": "Done",
     "sp_planned": "SP Planned", "sp_done": "SP Done", "velocity": "Velocity",
     "predictability": "Predictability %", "otif": "OTIF %",
     "bugs": "Bugs", "reopened": "Reopened", "first_time_right": "FTR %"
-}
-show_df = sprint_metrics[[c for c in display_cols if c in sprint_metrics.columns]].rename(columns=display_cols)
-
-def highlight_pct(val):
-    if isinstance(val, (int, float)):
-        if val >= 85: return "background-color:#E8F5E9; color:#2E7D32"
-        elif val >= 70: return "background-color:#FFF8E1; color:#F57F17"
-        elif val < 70: return "background-color:#FFEBEE; color:#C62828"
-    return ""
-
-st.dataframe(show_df, use_container_width=True, hide_index=True)
-
-req_stability = sprint_metrics.copy()
-if "bugs" in req_stability.columns and "total_stories" in req_stability.columns:
-    req_stability["requirement_stability"] = (
-        (1 - req_stability["bugs"] / req_stability["total_stories"].replace(0, 1)) * 100
-    ).round(1)
-
-    fig5 = go.Figure(go.Scatter(
-        x=req_stability["sprint"], y=req_stability["requirement_stability"],
-        mode="lines+markers+text",
-        text=req_stability["requirement_stability"].astype(str) + "%",
-        textposition="top center",
-        line=dict(color="#1565C0", width=2.5),
-        marker=dict(size=8, color="#1565C0"),
-        fill="tozeroy", fillcolor="rgba(21,101,192,0.07)"
-    ))
-    fig5.add_hline(y=90, line_dash="dash", line_color="#2E7D32", annotation_text="Target 90%")
-    fig5.update_yaxes(range=[0, 110], title="Stability %")
-    fig5 = fig_layout(fig5, "Requirement Stability % by Sprint")
-    st.plotly_chart(fig5, use_container_width=True)
+})
+st.dataframe(disp, use_container_width=True, hide_index=True)
