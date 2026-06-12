@@ -29,15 +29,36 @@ def sidebar(df):
             type=["csv", "xlsx", "xls"],
             label_visibility="collapsed",
             help="CSV or Excel from Jira",
+            key="file_uploader",
         )
-        if uploaded:
-            new_df = load_file(uploaded)
-            if not new_df.empty:
-                st.session_state["df"] = new_df
-                st.session_state["filename"] = uploaded.name
-                st.rerun()
 
-        if "filename" in st.session_state:
+        if uploaded is not None:
+            st.session_state["pending_file"] = uploaded
+            st.session_state["pending_name"] = uploaded.name
+
+        if st.session_state.get("pending_file") is not None:
+            fname = st.session_state.get("pending_name", "")
+            st.markdown(f"""
+            <div style="background:rgba(255,255,255,0.15);border-radius:10px;
+                        padding:10px 14px;margin:8px 0;font-size:12px;
+                        border:1px solid rgba(255,255,255,0.3)">
+                📄 <b style="color:white">{fname}</b><br>
+                <span style="opacity:0.7;font-size:11px">Ready to analyse</span>
+            </div>
+            """, unsafe_allow_html=True)
+            if st.button("▶ Run Analysis", use_container_width=True, type="primary"):
+                with st.spinner("Loading data…"):
+                    new_df = load_file(st.session_state["pending_file"])
+                if not new_df.empty:
+                    st.session_state["df"] = new_df
+                    st.session_state["filename"] = fname
+                    st.session_state["pending_file"] = None
+                    st.session_state["pending_name"] = None
+                    st.rerun()
+                else:
+                    st.error("Could not parse file. Check format and try again.")
+
+        elif "filename" in st.session_state:
             st.caption(f"📁 {st.session_state['filename']}")
         else:
             st.markdown("""
@@ -47,7 +68,7 @@ def sidebar(df):
                 <div style="font-size:12px;opacity:0.8;line-height:1.4">Upload Jira CSV/Excel<br>or use demo data below</div>
             </div>
             """, unsafe_allow_html=True)
-            st.caption("🔵 Demo data loaded")
+            st.caption("🔵 Demo data active")
 
         st.markdown("---")
         st.markdown("**Filters**")
