@@ -12,7 +12,7 @@ from utils.styles import apply_styles, hero, section_header, kpi_card, divider
 from utils.kpi_drilldown import get_drilldown, KPI_LABELS
 
 st.set_page_config(
-    page_title="Taabi PM Dashboard",
+    page_title="Taabi PM Sprint Dashboard",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -148,7 +148,7 @@ def main():
     st.markdown(f"""
     <div class="page-hero">
         <div>
-            <div class="page-hero-title">📊 Taabi PM Dashboard</div>
+            <div class="page-hero-title">📊 Taabi PM Sprint Dashboard</div>
             <div class="page-hero-sub">
                 Executive Product Intelligence · Real-time KPI monitoring
                 &nbsp;·&nbsp;

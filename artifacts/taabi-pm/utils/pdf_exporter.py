@@ -51,7 +51,7 @@ def build_pdf(kpis: Dict[str, Any], sprint_metrics, ai_insights: str = "") -> by
     kpi_value = ParagraphStyle("KPIValue", parent=styles["Normal"],
                                 fontSize=16, textColor=TAABI_BLUE, leading=20, alignment=TA_CENTER)
 
-    story.append(Paragraph("Taabi PM Dashboard", title_style))
+    story.append(Paragraph("Taabi PM Sprint Dashboard", title_style))
     story.append(Paragraph(f"Executive Report  ·  Generated {datetime.now().strftime('%B %d, %Y %H:%M')}", subtitle_style))
     story.append(HRFlowable(width="100%", thickness=2, color=TAABI_BLUE))
     story.append(Spacer(1, 0.3 * cm))
@@ -163,7 +163,7 @@ def build_pdf(kpis: Dict[str, Any], sprint_metrics, ai_insights: str = "") -> by
     story.append(Spacer(1, 0.5 * cm))
     story.append(HRFlowable(width="100%", thickness=1, color=TAABI_BLUE))
     story.append(Paragraph(
-        f"Taabi PM Dashboard  ·  Confidential  ·  {datetime.now().strftime('%Y')}",
+        f"Taabi PM Sprint Dashboard  ·  Confidential  ·  {datetime.now().strftime('%Y')}",
         ParagraphStyle("Footer", parent=styles["Normal"], fontSize=8, textColor=GRAY, alignment=TA_CENTER)
     ))
 

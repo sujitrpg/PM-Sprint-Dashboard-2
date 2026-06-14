@@ -159,7 +159,7 @@ with col_prev:
 
         <div style="text-align:center;font-size:10px;color:#90A4AE;
                     border-top:1px solid #F0F4FF;padding-top:14px;margin-top:18px">
-            Taabi PM Dashboard &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; {pd.Timestamp.now().year}
+            Taabi PM Sprint Dashboard &nbsp;·&nbsp; Confidential &nbsp;·&nbsp; {pd.Timestamp.now().year}
         </div>
     </div>
     """, unsafe_allow_html=True)
