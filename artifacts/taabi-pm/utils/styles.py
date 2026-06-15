@@ -670,23 +670,38 @@ def apply_styles():
 
 
 def hero(title: str, subtitle: str, badge_label: str = "", badge_value: str = ""):
-    badge_html = ""
-    if badge_label and badge_value:
-        badge_html = f"""
-        <div class="page-hero-badge">
-            <div class="page-hero-badge-label">{badge_label}</div>
-            <div class="page-hero-badge-val">{badge_value}</div>
-        </div>"""
+    badge_html = (
+        f'<div class="page-hero-badge">'
+        f'<div class="page-hero-badge-label">{badge_label}</div>'
+        f'<div class="page-hero-badge-val">{badge_value}</div>'
+        f'</div>'
+    ) if (badge_label and badge_value) else ""
     import streamlit as st
-    st.markdown(f"""
-    <div class="page-hero">
-        <div>
-            <div class="page-hero-title">{title}</div>
-            <div class="page-hero-sub">{subtitle}</div>
-        </div>
-        {badge_html}
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="page-hero">'
+        f'<div>'
+        f'<div class="page-hero-title">{title}</div>'
+        f'<div class="page-hero-sub">{subtitle}</div>'
+        f'</div>'
+        f'{badge_html}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def page_header(title: str, subtitle: str = ""):
+    import streamlit as st
+    sub_html = (
+        f'<div style="font-size:12px;color:#90A4AE;margin-top:4px;font-weight:400">{subtitle}</div>'
+        if subtitle else ""
+    )
+    st.markdown(
+        f'<div style="padding:14px 0 12px;border-bottom:2px solid #E3EAF6;margin-bottom:8px">'
+        f'<span style="font-size:22px;font-weight:800;color:#0D2B6E">{title}</span>'
+        f'{sub_html}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def section_header(icon: str, text: str):

@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.charts import fig_layout
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 import pandas as pd
 import numpy as np
@@ -15,8 +15,7 @@ apply_styles()
 
 df = apply_global_filters(get_data())
 
-hero("🤝 Customer Requests",
-     "Request tracking · Approval ratios · Customer demand trends")
+page_header("🤝 Customer Requests", "Request tracking · Approval ratios · Customer demand trends")
 
 has_customer = ("customer" in df.columns and
                 not df["customer"].isna().all() and

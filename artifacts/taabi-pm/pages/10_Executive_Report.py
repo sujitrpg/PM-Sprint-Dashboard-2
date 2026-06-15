@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import calculate_kpis, get_sprint_metrics
 from utils.pdf_exporter import build_pdf
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import pandas as pd
 
 st.set_page_config(page_title="Executive Report | Taabi", layout="wide")
@@ -17,9 +17,7 @@ sprint_metrics = get_sprint_metrics(df)
 ai_insights = st.session_state.get("ai_insights_text",
     "Visit the AI Insights page first to generate insights.")
 
-hero("📄 Executive Report",
-     "One-click PDF · KPI scorecard · Sprint health · AI insights",
-     "Ready to Export", "✅")
+page_header("📄 Executive Report", "One-click PDF · KPI scorecard · Sprint health · AI insights")
 
 col_opt, col_prev = st.columns([1, 2])
 

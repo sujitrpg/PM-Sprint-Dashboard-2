@@ -6,7 +6,7 @@ from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import get_sprint_metrics
 from utils.charts import (burndown_chart, velocity_trend, sprint_predictability_chart,
                            first_time_right_chart, fig_layout)
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 
 st.set_page_config(page_title="Sprint Health | Taabi", layout="wide")
@@ -15,9 +15,7 @@ apply_styles()
 df = apply_global_filters(get_data())
 sprint_metrics = get_sprint_metrics(df)
 
-hero("🏃 Sprint Health",
-     "Burndown · Velocity · Predictability · First-Time-Right",
-     "Sprints Tracked", str(len(sprint_metrics)))
+page_header("🏃 Sprint Health", "Burndown · Velocity · Predictability · First-Time-Right")
 
 if sprint_metrics.empty:
     st.warning("No sprint data found. Upload a Jira export with sprint information.")

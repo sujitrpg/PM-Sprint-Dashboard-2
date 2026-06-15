@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.charts import priority_distribution, status_distribution, issue_type_distribution, backlog_aging
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 
 st.set_page_config(page_title="Backlog Health | Taabi", layout="wide")
 apply_styles()
@@ -17,9 +17,7 @@ ready = open_df[open_df["story_points"] > 0].shape[0] if "story_points" in df.co
 pending_est = open_df[open_df["story_points"] == 0].shape[0] if "story_points" in df.columns else 0
 awaiting_prd = open_df[open_df.get("labels", "").str.contains("prd|awaiting", case=False, na=False)].shape[0] if "labels" in df.columns else 0
 
-hero("📋 Backlog Health",
-     "Backlog composition, aging, priority distribution & drill-down",
-     "Total Backlog", str(total_backlog))
+page_header("📋 Backlog Health", "Backlog composition, aging, priority distribution & drill-down")
 
 # ── KPIs ──────────────────────────────────────────────────────────────────
 c1, c2, c3, c4, c5 = st.columns(5)

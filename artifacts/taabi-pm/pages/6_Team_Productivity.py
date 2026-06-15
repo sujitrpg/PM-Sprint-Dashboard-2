@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.charts import team_productivity_chart, defect_by_assignee, fig_layout
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 import pandas as pd
 
@@ -13,8 +13,7 @@ apply_styles()
 
 df = apply_global_filters(get_data())
 
-hero("👥 Team Productivity",
-     "Individual performance · Story points · Defects · Estimation accuracy")
+page_header("👥 Team Productivity", "Individual performance · Story points · Defects · Estimation accuracy")
 
 col_f1, col_f2 = st.columns(2)
 with col_f1:

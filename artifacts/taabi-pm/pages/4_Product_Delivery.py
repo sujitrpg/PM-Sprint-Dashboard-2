@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import calculate_kpis
 from utils.charts import delivery_trend, bug_trend, fig_layout
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 import pandas as pd
 
@@ -25,9 +25,7 @@ prod_bugs = len(bugs_open)
 uat_rate  = round(done_df.shape[0] / max(1, len(df)) * 100, 1)
 release_health = max(0, min(100, round(100 - kpis["defect_leakage"] - kpis["reopened_pct"], 0)))
 
-hero("🚀 Product Delivery",
-     "Features released · Defect leakage · Release quality trends",
-     "Release Health", f"{int(release_health)}/100")
+page_header("🚀 Product Delivery", "Features released · Defect leakage · Release quality trends")
 
 c1, c2, c3, c4, c5, c6 = st.columns(6)
 with c1: kpi_card("Features Released", features_released, "", "🎉", "green")

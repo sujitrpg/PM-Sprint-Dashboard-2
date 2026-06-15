@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.charts import roadmap_gantt, fig_layout
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 import pandas as pd
 
@@ -13,8 +13,7 @@ apply_styles()
 
 df = apply_global_filters(get_data())
 
-hero("🗺️ Roadmap Tracker",
-     "Feature timeline · Progress tracking · Milestone visibility")
+page_header("🗺️ Roadmap Tracker", "Feature timeline · Progress tracking · Milestone visibility")
 
 if "epic" not in df.columns:
     st.warning("No Epic data found. Upload a Jira export with Epic Link or Epic Name columns.")

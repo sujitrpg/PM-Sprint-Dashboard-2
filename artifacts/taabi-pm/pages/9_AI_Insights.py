@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.kpi_calculator import calculate_kpis, calculate_ehi, get_sprint_metrics
-from utils.styles import apply_styles, hero, section_header, divider
+from utils.styles import apply_styles, page_header, section_header, divider
 
 st.set_page_config(page_title="AI Insights | Taabi", layout="wide")
 apply_styles()
@@ -209,9 +209,7 @@ def build_insights(kpis, ehi, sprint_metrics):
 
 # ── Render ────────────────────────────────────────────────────────────────
 
-hero("🤖 AI Product Insights",
-     "Rule-based executive intelligence — driven by the 4-pillar EHI engine",
-     "EHI Score", f"{ehi['ehi']}/100")
+page_header("🤖 AI Product Insights", "Rule-based executive intelligence — driven by the 4-pillar EHI engine")
 
 if st.button("🔄 Regenerate", type="secondary"):
     st.rerun()

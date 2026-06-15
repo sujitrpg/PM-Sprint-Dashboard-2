@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from utils.data_loader import get_data, apply_global_filters
 from utils.charts import fig_layout
-from utils.styles import apply_styles, hero, section_header, kpi_card, divider
+from utils.styles import apply_styles, page_header, section_header, kpi_card, divider
 import plotly.graph_objects as go
 import pandas as pd
 import random
@@ -14,8 +14,7 @@ apply_styles()
 
 df = apply_global_filters(get_data())
 
-hero("🚨 Escalation Center",
-     "Critical issues · Severity tracking · Aging analysis")
+page_header("🚨 Escalation Center", "Critical issues · Severity tracking · Aging analysis")
 
 has_esc = ("severity" in df.columns and
            not df["severity"].isna().all() and
